@@ -722,6 +722,26 @@
       return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
+    function getPageLatestInfo(pageName) {
+      const covered = posts
+        .filter(p => p.page_name === pageName && (p.status === 'approved' || p.status === 'scheduled') && p.scheduled_time)
+        .sort((a, b) => (a.scheduled_time || '').localeCompare(b.scheduled_time || ''));
+      if (!covered.length) return { latestIso: '', nextDate: '' };
+      const latestIso = covered[covered.length - 1].scheduled_time;
+      const d = new Date(latestIso);
+      if (isNaN(d)) return { latestIso, nextDate: '' };
+      const next = new Date(d.getTime() + 24 * 3600 * 1000);
+      const nextDate = next.getFullYear() + '-' +
+        String(next.getMonth() + 1).padStart(2, '0') + '-' +
+        String(next.getDate()).padStart(2, '0');
+      return { latestIso, nextDate };
+    }
+
+    function formatShortDay(isoDate) {
+      if (!isoDate || isoDate.length < 10) return '';
+      return isoDate.slice(8, 10) + '/' + isoDate.slice(5, 7);
+    }
+
     function renderPages() {
       const strip = document.getElementById('pagesStrip');
       strip.innerHTML = PAGES.map(pg => {
@@ -730,9 +750,14 @@
         const approved = pgPosts.filter(p => p.status === 'approved').length;
         const scheduled = pgPosts.filter(p => p.status === 'scheduled').length;
         const upcoming = approved + scheduled;
+        const info = getPageLatestInfo(pg.name);
         let pillClass = 'pill-green', pillText = '● Ổn định';
         if (upcoming === 0) { pillClass = 'pill-red'; pillText = '● Hết bài!'; }
         else if (upcoming <= 2) { pillClass = 'pill-amber'; pillText = '● Sắp hết bài'; }
+        const coverageHtml = info.latestIso
+          ? '<div style="font-size:12.5px;color:#0f766e;font-weight:600">📅 Có bài tới: ' + formatVNDateTime(info.latestIso) +
+            (info.nextDate ? ' <span style="color:var(--muted);font-weight:500">· viết tiếp từ ' + formatShortDay(info.nextDate) + '</span>' : '') + '</div>'
+          : '<div style="font-size:12.5px;color:#991b1b;font-weight:600">📅 Chưa có bài nào được duyệt / lên lịch</div>';
         const isActive = activePage === pg.name;
         return '<div class="page-card ' + (isActive ? 'active' : '') + '" data-page="' + escapeHtml(pg.name) + '">' +
           '<div class="page-top"><span class="page-name">' + escapeHtml(pg.name) + '</span>' +
@@ -741,7 +766,7 @@
             '<span>Chưa duyệt: <strong>' + pending + '</strong></span>' +
             '<span>Đã duyệt: <strong>' + approved + '</strong></span>' +
             '<span>Đã lên lịch: <strong>' + scheduled + '</strong></span>' +
-          '</div></div>';
+          '</div>' + coverageHtml + '</div>';
       }).join('');
       strip.querySelectorAll('.page-card').forEach(el => {
         el.onclick = () => {
@@ -1035,14 +1060,23 @@
         '. Tạo ảnh minh họa đồng bộ và xếp vào mục Chờ duyệt trên dashboard.html giúp tôi.';
       document.getElementById('ideaPreview').textContent = txt;
     }
+    function prefillStartDateForPage(pageName) {
+      const info = getPageLatestInfo(pageName);
+      if (info.nextDate) document.getElementById('iStart').value = info.nextDate;
+    }
     window.openIdea = function() {
       if (activePage !== 'ALL') document.getElementById('iPage').value = activePage;
+      prefillStartDateForPage(document.getElementById('iPage').value);
       updateIdeaPreview();
       ideaBackdrop.classList.add('open');
     };
     document.getElementById('btnIdea').onclick = window.openIdea;
     document.getElementById('btnIdeaClose').onclick = () => ideaBackdrop.classList.remove('open');
     ideaBackdrop.onclick = (e) => { if (e.target === ideaBackdrop) ideaBackdrop.classList.remove('open'); };
+    document.getElementById('iPage').addEventListener('change', (e) => {
+      prefillStartDateForPage(e.target.value);
+      updateIdeaPreview();
+    });
     ['iPage','iCount','iStart','iTime','iTheme','iComment'].forEach(id => {
       document.getElementById(id).addEventListener('input', updateIdeaPreview);
       document.getElementById(id).addEventListener('change', updateIdeaPreview);
