@@ -368,10 +368,13 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const PAGES = [
-      { name: 'Cộng Đồng KindTech', asset_id: '532726473260140' },
-      { name: 'Huỳnh Mai AI', asset_id: '102861014910461' },
+    const ALL_PAGES = [
+      { name: 'Cộng Đồng KindTech', asset_id: '532726473260140', slug: 'kindtech' },
+      { name: 'Huỳnh Mai AI', asset_id: '102861014910461', slug: 'huynhmai' },
     ];
+    const _pageParam = (new URLSearchParams(window.location.search).get('page') || '').trim().toLowerCase();
+    const LOCKED_PAGE = ALL_PAGES.find(p => p.slug === _pageParam || p.asset_id === _pageParam) || null;
+    const PAGES = LOCKED_PAGE ? [LOCKED_PAGE] : ALL_PAGES;
     const GH_REPO = 'dhuynhmei/fb-yt-auto-poster';
     const GH_BRANCH = 'main';
     const GH_WORKFLOW = 'auto-post.yml';
@@ -388,7 +391,7 @@
     let ghToken = loadGhToken();
     let geminiKey = loadGeminiKey();
     let posts = loadPosts();
-    let activePage = 'ALL';
+    let activePage = LOCKED_PAGE ? LOCKED_PAGE.name : 'ALL';
     let activeTab = 'pending';
     const expandedIds = new Set();
     const loadedVideos = new Set();
@@ -780,6 +783,7 @@
       }).join('');
       strip.querySelectorAll('.page-card').forEach(el => {
         el.onclick = () => {
+          if (LOCKED_PAGE) { activePage = LOCKED_PAGE.name; render(); return; }
           activePage = (activePage === el.dataset.page) ? 'ALL' : el.dataset.page;
           render();
         };
@@ -787,13 +791,15 @@
     }
 
     function getVisibleList() {
-      let list = posts.filter(p => activePage === 'ALL' || p.page_name === activePage);
+      let list = posts.filter(p => LOCKED_PAGE ? p.page_name === LOCKED_PAGE.name : (activePage === 'ALL' || p.page_name === activePage));
       if (activeTab !== 'all') list = list.filter(p => p.status === activeTab);
       return list.sort((a, b) => (a.scheduled_time || '').localeCompare(b.scheduled_time || ''));
     }
 
     function renderTabs() {
-      const pool = activePage === 'ALL' ? posts : posts.filter(p => p.page_name === activePage);
+      const pool = LOCKED_PAGE
+        ? posts.filter(p => p.page_name === LOCKED_PAGE.name)
+        : (activePage === 'ALL' ? posts : posts.filter(p => p.page_name === activePage));
       const counts = {
         pending: pool.filter(p => p.status === 'pending').length,
         approved: pool.filter(p => p.status === 'approved').length,
@@ -1298,6 +1304,15 @@
     };
     document.getElementById('btnRefresh').onclick = () => syncFromGitHub(true);
     document.getElementById('btnRunSchedule').onclick = ghTriggerSchedule;
+
+    // Lock page dropdowns when opened via ?page=kindtech or ?page=huynhmai
+    if (LOCKED_PAGE) {
+      ['fPage', 'iPage'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        if (sel) sel.innerHTML = '<option value="' + escapeHtml(LOCKED_PAGE.name) + '">' + escapeHtml(LOCKED_PAGE.name) + '</option>';
+      });
+      document.title = LOCKED_PAGE.name + ' — Duyệt Bài Nhanh';
+    }
 
     updateSyncUI('idle');
     render();
