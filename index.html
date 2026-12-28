@@ -483,10 +483,12 @@
       const fid = driveFileId(url);
       return fid ? ('https://drive.google.com/thumbnail?id=' + fid + '&sz=w800') : url;
     }
+    let ghQueue = Promise.resolve();
+
     async function ghFetchPostsRaw() {
       const res = await fetch(
         'https://api.github.com/repos/' + GH_REPO + '/contents/posts.json?ref=' + encodeURIComponent(GH_BRANCH) + '&t=' + Date.now(),
-        { headers: ghHeaders() }
+        { headers: ghHeaders(), cache: 'no-store' }
       );
       if (!res.ok) throw new Error('GitHub HTTP ' + res.status);
       const data = await res.json();
@@ -505,24 +507,32 @@
       });
       return res;
     }
-    async function ghMutatePosts(mutator, commitMsg) {
-      if (!ghToken) return;
-      updateSyncUI('busy');
-      try {
-        for (let attempt = 0; attempt < 2; attempt++) {
-          const { arr, sha } = await ghFetchPostsRaw();
-          const resMut = mutator(arr);
-          if (resMut && resMut.skip) { updateSyncUI('idle'); return resMut; }
-          const putRes = await ghSavePostsRaw(arr, sha, commitMsg);
-          if (putRes.ok) { updateSyncUI('idle'); return resMut; }
-          if (putRes.status === 409 && attempt === 0) continue;
-          throw new Error('GitHub PUT HTTP ' + putRes.status);
+    function ghMutatePosts(mutator, commitMsg) {
+      if (!ghToken) return Promise.resolve();
+      const job = async () => {
+        updateSyncUI('busy');
+        try {
+          for (let attempt = 0; attempt < 4; attempt++) {
+            const { arr, sha } = await ghFetchPostsRaw();
+            const resMut = mutator(arr);
+            if (resMut && resMut.skip) { updateSyncUI('idle'); return resMut; }
+            const putRes = await ghSavePostsRaw(arr, sha, commitMsg);
+            if (putRes.ok) { updateSyncUI('idle'); return resMut; }
+            if (putRes.status === 409 && attempt < 3) {
+              await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+              continue;
+            }
+            throw new Error('GitHub PUT HTTP ' + putRes.status);
+          }
+        } catch (err) {
+          updateSyncUI('idle');
+          toast('⚠ Chưa lưu được lên GitHub: ' + (err.message || err), { duration: 5000 });
+          throw err;
         }
-      } catch (err) {
-        updateSyncUI('idle');
-        toast('⚠ Chưa lưu được lên GitHub: ' + (err.message || err), { duration: 5000 });
-        throw err;
-      }
+      };
+      const next = ghQueue.then(job, job);
+      ghQueue = next.catch(() => {});
+      return next;
     }
     async function ghLoadPrivateImage(relPath) {
       if (!ghToken || !relPath) return '';
@@ -913,7 +923,15 @@
             const i = arr.findIndex(x => x.id === id);
             if (i < 0 || arr[i].status !== 'draft') return { skip: true };
             arr.splice(i, 1);
-          }, 'Delete draft ' + id + ' via dashboard').catch(() => {});
+          }, 'Delete draft ' + id + ' via dashboard')
+            .catch(() => {
+              // Khoi phuc lai tren man hinh neu xoa tren GitHub that bai
+              if (!posts.some(x => x.id === item.id)) {
+                posts.splice(Math.min(idx, posts.length), 0, item);
+                savePosts();
+                render();
+              }
+            });
         }
         toast(
           ghToken ? 'Đã xóa bài nháp trên GitHub' : 'Đã xóa bài chờ duyệt',
