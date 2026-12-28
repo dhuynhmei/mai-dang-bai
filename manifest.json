@@ -1,0 +1,9 @@
+{
+  "name": "Duyệt Bài Nhanh",
+  "short_name": "Duyệt Bài",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#0f766e",
+  "description": "Quản lý, tạo bài AI và duyệt đăng bài Fanpage từ điện thoại."
+}

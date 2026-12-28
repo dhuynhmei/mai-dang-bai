@@ -1,0 +1,1255 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Duyệt Bài" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Duyệt Bài Nhanh</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e9e2d8;
+      --primary: #0f766e;
+      --primary-hover: #0d5e58;
+      --amber-bg: #fef3c7;
+      --amber-fg: #92400e;
+      --blue-bg: #dbeafe;
+      --blue-fg: #1e40af;
+      --green-bg: #dcfce7;
+      --green-fg: #166534;
+      --red-bg: #fee2e2;
+      --red-fg: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 26px 20px 72px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; margin-bottom: 22px;
+    }
+    h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sync-chip {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px;
+    }
+    .sync-local { background: var(--amber-bg); color: var(--amber-fg); }
+    .sync-live { background: var(--green-bg); color: var(--green-fg); }
+    .sync-busy { background: var(--blue-bg); color: var(--blue-fg); }
+    .header-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+
+    button {
+      border: 0; cursor: pointer; font: inherit; font-weight: 600;
+      border-radius: 12px; padding: 10px 15px; transition: .15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-idea { background: #fff4e0; color: #9a3412; border: 1px solid #f6d39c; }
+    .btn-idea:hover { background: #fde9c5; }
+    .btn-soft { background: #fff; color: var(--text); border: 1px solid var(--line); }
+    .btn-soft:hover { background: #f3efe8; }
+    .btn-approve { background: #16a34a; color: #fff; flex: 1; }
+    .btn-approve:hover { background: #15803d; }
+    .btn-delete { background: #fff; color: #b91c1c; border: 1px solid #f3d2d2; padding: 10px 12px; }
+    .btn-delete:hover { background: var(--red-bg); border-color: #f5b5b5; }
+
+    .pages-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px; margin-bottom: 22px;
+    }
+    .page-card {
+      background: var(--card); border: 2px solid transparent; border-radius: 18px;
+      padding: 18px 20px; box-shadow: 0 2px 10px rgba(31,41,55,.045);
+      cursor: pointer; transition: .15s ease; display: flex; flex-direction: column; gap: 10px;
+    }
+    .page-card:hover { transform: translateY(-1px); border-color: var(--line); }
+    .page-card.active { border-color: var(--primary); background: #fffdf9; }
+    .page-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .page-name { font-size: 16px; font-weight: 700; }
+    .page-counts {
+      display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted);
+    }
+    .page-counts strong { color: var(--text); }
+    .alert-pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-green { background: var(--green-bg); color: var(--green-fg); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber-fg); }
+    .pill-red { background: var(--red-bg); color: var(--red-fg); }
+    .pill-blue { background: var(--blue-bg); color: var(--blue-fg); }
+
+    .tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; align-items: center;
+    }
+    .tab {
+      background: transparent; color: var(--muted); padding: 8px 15px; border-radius: 999px;
+      border: 1px solid transparent; font-size: 14px;
+    }
+    .tab.active {
+      background: var(--card); color: var(--text); border-color: var(--line);
+      box-shadow: 0 1px 4px rgba(0,0,0,.05);
+    }
+    .tabs-right { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn-batch { background: #16a34a; color: #fff; padding: 8px 14px; font-size: 13.5px; }
+    .btn-batch:hover { background: #15803d; }
+    .reset-link { font-size: 13px; color: var(--muted); background: transparent; padding: 6px 10px; font-weight: 500; }
+    .reset-link:hover { color: var(--text); text-decoration: underline; }
+
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 20px;
+    }
+    .post-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 4px 18px rgba(31,41,55,.045);
+    }
+    .post-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 14px 16px 10px;
+    }
+    .post-who { font-weight: 700; font-size: 14px; }
+    .post-when { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .media-box {
+      width: 100%; aspect-ratio: 1 / 1; background: #f3efe8; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; position: relative;
+    }
+    .media-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .media-box iframe { width: 100%; height: 100%; border: 0; display: block; background: #111; }
+    .video-placeholder {
+      text-align: center; padding: 28px; color: #374151; width: 100%;
+    }
+    .video-icon { font-size: 46px; margin-bottom: 8px; }
+    .video-note { font-size: 12.5px; color: var(--muted); margin: 4px 0 14px; }
+    .video-actions { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+    .video-actions a {
+      color: var(--primary); font-size: 13px; text-decoration: none; font-weight: 600;
+    }
+    .post-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .caption {
+      font-size: 14px; white-space: pre-line; color: #1f2937;
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .caption.expanded { display: block; -webkit-line-clamp: unset; }
+    .more-btn {
+      background: transparent; color: var(--primary); padding: 0; font-size: 13px;
+      align-self: flex-start; font-weight: 600;
+    }
+    details.prompt-box {
+      background: #f8f5ef; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px;
+      font-size: 13px;
+    }
+    details.prompt-box summary { cursor: pointer; font-weight: 600; color: #374151; }
+    details.prompt-box p { margin: 8px 0 0; white-space: pre-line; color: #4b5563; }
+    .post-actions { display: flex; gap: 8px; padding: 0 16px 16px; }
+
+    .empty {
+      grid-column: 1 / -1; text-align: center; padding: 54px 20px;
+      background: var(--card); border: 1px dashed var(--line); border-radius: 20px; color: var(--muted);
+    }
+
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(17,24,39,.45);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      background: #fff; border-radius: 22px; padding: 24px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.22);
+    }
+    .modal h2 { margin: 0 0 8px; font-size: 19px; }
+    .modal-desc { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; color: #374151; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #d6d0c4; border-radius: 11px;
+      font: inherit; font-size: 14px; background: #fffdf9;
+    }
+    textarea { min-height: 115px; resize: vertical; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    .idea-preview {
+      margin-top: 14px; padding: 12px; border-radius: 12px; background: #f8f5ef;
+      border: 1px solid var(--line); font-size: 13.5px; white-space: pre-line;
+    }
+
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; background: #111827; color: #fff;
+      padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 500;
+      display: flex; align-items: center; gap: 12px;
+      opacity: 0; transform: translateY(10px); transition: .2s ease; pointer-events: none; z-index: 60;
+      box-shadow: 0 10px 28px rgba(0,0,0,.22);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .toast-undo {
+      background: #fff; color: #111827; border: 0; border-radius: 8px;
+      padding: 5px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .toast-undo:hover { background: #e5e7eb; }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 16px 12px 84px; }
+      h1 { font-size: 20px; }
+      .header-actions { width: 100%; }
+      .header-actions button { flex: 1 1 auto; padding: 9px 11px; font-size: 13px; }
+      .pages-strip { grid-template-columns: 1fr; gap: 10px; }
+      .grid { grid-template-columns: 1fr; gap: 14px; }
+      .row2 { grid-template-columns: 1fr; gap: 4px; }
+      .modal { padding: 18px; border-radius: 18px; }
+      .toast { left: 12px; right: 12px; bottom: 14px; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Bảng Duyệt Bài Nhanh</h1>
+        <p class="subtitle">
+          <span>Chọn trang · Xem ảnh &amp; video nhẹ · Bấm duyệt là xong</span>
+          <span class="sync-chip sync-local" id="syncChip">● Chế độ xem thử</span>
+        </p>
+      </div>
+      <div class="header-actions">
+        <button class="btn-soft" id="btnRefresh" style="display:none" title="Tải lại bài mới nhất từ GitHub &amp; Telegram">↻ Làm mới</button>
+        <button class="btn-primary" id="btnRunSchedule" style="display:none" title="Đẩy bài Đã duyệt lên Facebook ngay">📅 Lên lịch ngay</button>
+        <button class="btn-soft" id="btnGithub">⚙ Kết nối GitHub</button>
+        <button class="btn-idea" id="btnIdea">✨ Lên ý tưởng tuần mới</button>
+        <button class="btn-soft" id="btnNew">＋ Soạn bài</button>
+        <button class="btn-soft" id="btnExport">↓ Tải posts.json</button>
+      </div>
+    </header>
+
+    <section class="pages-strip" id="pagesStrip"></section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="pending">Chờ duyệt</button>
+      <button class="tab" data-tab="approved">Đã duyệt</button>
+      <button class="tab" data-tab="scheduled">Đã lên lịch</button>
+      <button class="tab" data-tab="all">Tất cả</button>
+      <div class="tabs-right">
+        <button class="btn-batch" id="btnBatchApprove" style="display:none">✓ Duyệt hết bài đang hiện</button>
+        <button class="reset-link" id="btnReset">Khôi phục mẫu gốc</button>
+      </div>
+    </nav>
+
+    <main class="grid" id="grid"></main>
+  </div>
+
+  <!-- Edit / Create Modal -->
+  <div class="backdrop" id="backdrop">
+    <div class="modal">
+      <h2 id="modalTitle">Chỉnh sửa bài viết</h2>
+      <form id="postForm">
+        <input type="hidden" id="fId" />
+        <div class="row2">
+          <div>
+            <label for="fPage">Fanpage</label>
+            <select id="fPage">
+              <option value="Cộng Đồng KindTech">Cộng Đồng KindTech</option>
+              <option value="Huỳnh Mai AI">Huỳnh Mai AI</option>
+            </select>
+          </div>
+          <div>
+            <label for="fType">Loại bài</label>
+            <select id="fType">
+              <option value="image">Ảnh</option>
+              <option value="video">Video</option>
+              <option value="text">Chỉ chữ</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label for="fDate">Ngày đăng</label>
+            <input type="date" id="fDate" required />
+          </div>
+          <div>
+            <label for="fTime">Giờ đăng</label>
+            <input type="time" id="fTime" required />
+          </div>
+        </div>
+        <label for="fMessage">Nội dung bài viết</label>
+        <textarea id="fMessage" required placeholder="Nhập nội dung bài viết..."></textarea>
+        <label for="fComment">Bình luận Prompt đi kèm (để trống nếu không cần)</label>
+        <textarea id="fComment" style="min-height:80px" placeholder="Ví dụ: 💡 Prompt mẫu copy dùng ngay..."></textarea>
+        <label for="fMedia">Đường dẫn ảnh hoặc link Video Google Drive</label>
+        <input type="text" id="fMedia" placeholder="Ví dụ: ./demo_post_image.jpg hoặc https://drive.google.com/file/d/.../view" />
+        <div class="modal-footer">
+          <button type="button" class="btn-soft" id="btnCancel">Hủy</button>
+          <button type="submit" class="btn-primary">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Weekly AI Idea Helper Modal (Instant Gemini API + Copy fallback) -->
+  <div class="backdrop" id="ideaBackdrop">
+    <div class="modal">
+      <h2>✨ Lên ý tưởng tuần mới</h2>
+      <p class="modal-desc">Chọn nhanh nhu cầu → bấm <b>✨ Tạo bài ngay</b> để AI viết ra hiện thẳng vào mục <b>Chờ duyệt</b> trong vài giây (0đ). Hoặc bấm Copy nếu muốn nhờ Antigravity vẽ ảnh kèm theo.</p>
+      <div class="row2">
+        <div>
+          <label for="iPage">Fanpage</label>
+          <select id="iPage">
+            <option value="Cộng Đồng KindTech">Cộng Đồng KindTech</option>
+            <option value="Huỳnh Mai AI">Huỳnh Mai AI</option>
+          </select>
+        </div>
+        <div>
+          <label for="iCount">Số bài muốn tạo</label>
+          <select id="iCount">
+            <option value="1">1 bài</option>
+            <option value="3">3 bài</option>
+            <option value="5">5 bài</option>
+            <option value="6">6 bài</option>
+            <option value="7" selected>7 bài (cả tuần)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label for="iStart">Bắt đầu từ ngày</label>
+          <input type="date" id="iStart" value="2027-01-04" />
+        </div>
+        <div>
+          <label for="iTime">Giờ đăng quen thuộc</label>
+          <input type="time" id="iTime" value="12:00" />
+        </div>
+      </div>
+      <label for="iTheme">Chủ đề tuần mới (tùy chọn)</label>
+      <input type="text" id="iTheme" placeholder="Ví dụ: Mẹo AI văn phòng, Chuẩn bị Tết nhẹ nhàng, Nấu ăn..." />
+      <label for="iComment">Có kèm bình luận Prompt dưới bài không?</label>
+      <select id="iComment">
+        <option value="Có kèm bình luận Prompt">Có — tách riêng Prompt xuống bình luận</option>
+        <option value="Không cần bình luận Prompt">Không — chỉ đăng bài chính</option>
+      </select>
+      <div class="idea-preview" id="ideaPreview"></div>
+      <div id="ideaGenStatus" style="margin-top:10px;font-size:13px;color:var(--primary);font-weight:600"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-soft" id="btnIdeaClose" style="margin-right:auto">Đóng</button>
+        <button type="button" class="btn-soft" id="btnIdeaCopy">📋 Copy</button>
+        <button type="button" class="btn-primary" id="btnIdeaGenerate">✨ Tạo bài ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub + Gemini Connection Modal -->
+  <div class="backdrop" id="githubBackdrop">
+    <div class="modal">
+      <h2>⚙ Kết nối GitHub &amp; AI (0đ)</h2>
+      <p class="modal-desc">Chỉ dán 1 lần — mã chỉ lưu trên máy bạn (Chrome). Có <b>Gemini Key</b> là bấm <b>✨ Tạo bài ngay</b> thấy bài tức thì; có <b>GitHub Token</b> là tự đồng bộ luôn với Telegram &amp; Facebook.</p>
+      <label for="gmKey">Mã Gemini API Key (để viết bài ngay trên web — 0đ)</label>
+      <input type="password" id="gmKey" placeholder="Lấy miễn phí tại aistudio.google.com/apikey" />
+      <label for="ghToken">Mã GitHub Token (để đồng bộ Telegram &amp; tự đăng Facebook)</label>
+      <input type="password" id="ghToken" placeholder="github_pat_..." />
+      <div id="ghStatus" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-soft" id="btnGithubDisconnect" style="margin-right:auto;display:none;color:#b91c1c">Ngắt kết nối</button>
+        <button type="button" class="btn-soft" id="btnGithubClose">Đóng</button>
+        <button type="button" class="btn-primary" id="btnGithubSave">Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PAGES = [
+      { name: 'Cộng Đồng KindTech', asset_id: '532726473260140' },
+      { name: 'Huỳnh Mai AI', asset_id: '102861014910461' },
+    ];
+    const GH_REPO = 'dhuynhmei/fb-yt-auto-poster';
+    const GH_BRANCH = 'main';
+    const GH_WORKFLOW = 'auto-post.yml';
+    const STORAGE_KEY = 'quan_ly_dang_bai_mobile_v1';
+    const GH_CFG_KEY = 'quan_ly_dang_bai_gh_token';
+    const GEMINI_KEY_STORAGE = 'quan_ly_dang_bai_gemini_key';
+    const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    const DEFAULT_POSTS = [];
+    const DEFAULT_MEDIA = Object.fromEntries(DEFAULT_POSTS.map(p => [p.id, {
+      media_preview: p.media_preview || '',
+      media_poster: p.media_poster || '',
+    }]));
+
+    let ghToken = loadGhToken();
+    let geminiKey = loadGeminiKey();
+    let posts = loadPosts();
+    let activePage = 'ALL';
+    let activeTab = 'pending';
+    const expandedIds = new Set();
+    const loadedVideos = new Set();
+    const ghImageCache = new Map();
+
+    function loadGeminiKey() {
+      try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
+    }
+    function saveGeminiKey(k) {
+      geminiKey = (k || '').trim();
+      try {
+        if (geminiKey) localStorage.setItem(GEMINI_KEY_STORAGE, geminiKey);
+        else localStorage.removeItem(GEMINI_KEY_STORAGE);
+      } catch (e) {}
+    }
+
+    function loadGhToken() {
+      try { return (localStorage.getItem(GH_CFG_KEY) || '').trim(); } catch (e) { return ''; }
+    }
+    function saveGhToken(tok) {
+      ghToken = (tok || '').trim();
+      try {
+        if (ghToken) localStorage.setItem(GH_CFG_KEY, ghToken);
+        else localStorage.removeItem(GH_CFG_KEY);
+      } catch (e) {}
+      updateSyncUI('idle');
+    }
+    function b64EncodeUtf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+    function b64DecodeUtf8(b64) {
+      const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+    function ghHeaders(extra) {
+      return {
+        Authorization: 'Bearer ' + ghToken,
+        Accept: 'application/vnd.github+json',
+        ...(extra || {}),
+      };
+    }
+    function ghStatusToUi(st) {
+      if (st === 'ready' || st === 'approved') return 'approved';
+      if (st === 'scheduled' || st === 'published') return 'scheduled';
+      return 'pending';
+    }
+    function uiStatusToGh(st) {
+      if (st === 'approved') return 'ready';
+      if (st === 'scheduled') return 'scheduled';
+      return 'draft';
+    }
+    function updateSyncUI(state) {
+      const chip = document.getElementById('syncChip');
+      const btnRefresh = document.getElementById('btnRefresh');
+      const btnGithub = document.getElementById('btnGithub');
+      const btnResetEl = document.getElementById('btnReset');
+      const btnRunSchedule = document.getElementById('btnRunSchedule');
+      if (!ghToken) {
+        chip.className = 'sync-chip sync-local';
+        chip.textContent = '● Chế độ xem thử (chưa nối GitHub)';
+        btnRefresh.style.display = 'none';
+        btnRunSchedule.style.display = 'none';
+        btnGithub.textContent = '⚙ Kết nối GitHub';
+        btnResetEl.style.display = 'none';
+      } else if (state === 'busy') {
+        chip.className = 'sync-chip sync-busy';
+        chip.textContent = '↻ Đang đồng bộ GitHub...';
+        btnRefresh.style.display = 'inline-block';
+        btnRunSchedule.style.display = 'inline-block';
+        btnGithub.textContent = '⚙ GitHub';
+        btnResetEl.style.display = 'none';
+      } else {
+        chip.className = 'sync-chip sync-live';
+        chip.textContent = '● Đã nối GitHub & Telegram';
+        btnRefresh.style.display = 'inline-block';
+        btnRunSchedule.style.display = 'inline-block';
+        btnGithub.textContent = '⚙ GitHub';
+        btnResetEl.style.display = 'none';
+      }
+    }
+    function driveFileId(url) {
+      if (!url) return '';
+      const m = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      return m ? (m[1] || '') : '';
+    }
+    function driveImageThumb(url) {
+      const fid = driveFileId(url);
+      return fid ? ('https://drive.google.com/thumbnail?id=' + fid + '&sz=w800') : url;
+    }
+    async function ghFetchPostsRaw() {
+      const res = await fetch(
+        'https://api.github.com/repos/' + GH_REPO + '/contents/posts.json?ref=' + encodeURIComponent(GH_BRANCH) + '&t=' + Date.now(),
+        { headers: ghHeaders() }
+      );
+      if (!res.ok) throw new Error('GitHub HTTP ' + res.status);
+      const data = await res.json();
+      return { arr: JSON.parse(b64DecodeUtf8(data.content)), sha: data.sha };
+    }
+    async function ghSavePostsRaw(arr, sha, commitMsg) {
+      const res = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/posts.json', {
+        method: 'PUT',
+        headers: ghHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          message: commitMsg,
+          content: b64EncodeUtf8(JSON.stringify(arr, null, 2) + '\n'),
+          sha,
+          branch: GH_BRANCH,
+        }),
+      });
+      return res;
+    }
+    async function ghMutatePosts(mutator, commitMsg) {
+      if (!ghToken) return;
+      updateSyncUI('busy');
+      try {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const { arr, sha } = await ghFetchPostsRaw();
+          const resMut = mutator(arr);
+          if (resMut && resMut.skip) { updateSyncUI('idle'); return resMut; }
+          const putRes = await ghSavePostsRaw(arr, sha, commitMsg);
+          if (putRes.ok) { updateSyncUI('idle'); return resMut; }
+          if (putRes.status === 409 && attempt === 0) continue;
+          throw new Error('GitHub PUT HTTP ' + putRes.status);
+        }
+      } catch (err) {
+        updateSyncUI('idle');
+        toast('⚠ Chưa lưu được lên GitHub: ' + (err.message || err), { duration: 5000 });
+        throw err;
+      }
+    }
+    async function ghLoadPrivateImage(relPath) {
+      if (!ghToken || !relPath) return '';
+      if (ghImageCache.has(relPath)) return ghImageCache.get(relPath);
+      try {
+        const res = await fetch(
+          'https://api.github.com/repos/' + GH_REPO + '/contents/' + relPath.split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(GH_BRANCH),
+          { headers: ghHeaders() }
+        );
+        if (!res.ok) return '';
+        const data = await res.json();
+        const ext = relPath.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+        const uri = 'data:' + ext + ';base64,' + String(data.content || '').replace(/\s+/g, '');
+        ghImageCache.set(relPath, uri);
+        return uri;
+      } catch (e) { return ''; }
+    }
+    async function ghTriggerSchedule() {
+      if (!ghToken) return;
+      const readyCount = posts.filter(p => p.status === 'approved').length;
+      if (!readyCount) { toast('Chưa có bài Đã duyệt nào để lên lịch.'); return; }
+      updateSyncUI('busy');
+      try {
+        const res = await fetch('https://api.github.com/repos/' + GH_REPO + '/actions/workflows/' + GH_WORKFLOW + '/dispatches', {
+          method: 'POST',
+          headers: ghHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ ref: GH_BRANCH, inputs: { dry_run: 'false', mode: 'schedule_posts' } }),
+        });
+        updateSyncUI('idle');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        toast('🚀 Đã gửi lệnh hẹn giờ ' + readyCount + ' bài lên Facebook!', { duration: 4500 });
+      } catch (err) {
+        updateSyncUI('idle');
+        toast('⚠ Chưa gửi được lệnh lên lịch: ' + (err.message || err), { duration: 5000 });
+      }
+    }
+    function toGhPostObject(p) {
+      const isData = p.media_preview && /^data:/.test(p.media_preview);
+      const cleanMedia = isData ? (p.media_backup || p.local_file || '') : (p.media_preview || '');
+      const isHttp = /^https?:/.test(cleanMedia);
+      return {
+        id: p.id,
+        platform: 'facebook',
+        page_name: p.page_name,
+        asset_id: p.asset_id,
+        media_type: p.media_type || (cleanMedia ? 'image' : 'text'),
+        scheduled_time: p.scheduled_time,
+        message: p.message,
+        first_comment: p.first_comment || '',
+        image_url: p.media_type === 'image' && isHttp ? cleanMedia : '',
+        image_path: p.media_type === 'image' && !isHttp ? cleanMedia : '',
+        video_url: p.media_type === 'video' ? cleanMedia : '',
+        status: uiStatusToGh(p.status),
+      };
+    }
+    async function syncFromGitHub(showToast) {
+      if (!ghToken) return false;
+      updateSyncUI('busy');
+      try {
+        const { arr } = await ghFetchPostsRaw();
+        const mapped = [];
+        for (const r of arr) {
+          const def = DEFAULT_MEDIA[r.id] || {};
+          const rawMedia = r.video_url || r.image_url || r.image_path || '';
+          const mtype = (r.media_type || (r.video_url ? 'video' : (rawMedia ? 'image' : 'text'))).toLowerCase();
+          let preview = def.media_preview || '';
+          if (!preview && mtype === 'image' && rawMedia) {
+            preview = /^https?:/.test(rawMedia) ? driveImageThumb(rawMedia) : (rawMedia.startsWith('generated_images/') ? '' : rawMedia);
+          } else if (!preview && mtype === 'video') {
+            preview = rawMedia;
+          }
+          mapped.push({
+            id: r.id,
+            page_name: r.page_name,
+            asset_id: String(r.asset_id || ''),
+            media_type: mtype,
+            media_preview: preview,
+            media_poster: def.media_poster || '',
+            media_backup: r.video_url || r.image_url || '',
+            local_file: r.image_path || '',
+            message: r.message || '',
+            first_comment: r.first_comment || '',
+            scheduled_time: r.scheduled_time || '',
+            status: ghStatusToUi(r.status),
+          });
+        }
+        posts = mapped;
+        savePosts();
+        updateSyncUI('idle');
+        render();
+        // Tai ngam anh rieng tu trong generated_images/ (neu co)
+        for (const p of posts) {
+          if (p.media_type === 'image' && !p.media_preview && p.local_file && p.local_file.startsWith('generated_images/')) {
+            ghLoadPrivateImage(p.local_file).then(uri => {
+              if (uri) { p.media_preview = uri; renderGrid(); }
+            });
+          }
+        }
+        if (showToast) toast('Đã tải ' + posts.length + ' bài thật từ GitHub ✓');
+        return true;
+      } catch (err) {
+        updateSyncUI('idle');
+        toast('⚠ Không tải được GitHub: ' + (err.message || err), { duration: 5000 });
+        return false;
+      }
+    }
+
+    function loadPosts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return parsed.map(p => {
+            const def = DEFAULT_MEDIA[p.id] || {};
+            return {
+              ...p,
+              media_preview: p.media_preview === '__DEFAULT__' ? (def.media_preview || '') : p.media_preview,
+              media_poster: p.media_poster === '__DEFAULT__' ? (def.media_poster || '') : p.media_poster,
+            };
+          });
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_POSTS));
+    }
+    function savePosts() {
+      try {
+        const compact = posts.map(p => {
+          const def = DEFAULT_MEDIA[p.id] || {};
+          return {
+            ...p,
+            media_preview: (p.media_preview && p.media_preview === def.media_preview) ? '__DEFAULT__' : p.media_preview,
+            media_poster: (p.media_poster && p.media_poster === def.media_poster) ? '__DEFAULT__' : p.media_poster,
+          };
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+      } catch (e) {
+        console.warn('Could not save to localStorage:', e);
+      }
+    }
+
+    let toastTimer = null;
+    let lastDeleted = null;
+    let resetArmed = false;
+    let resetTimer = null;
+
+    function toast(msg, opts) {
+      const el = document.getElementById('toast');
+      el.innerHTML = '';
+      const span = document.createElement('span');
+      span.textContent = msg;
+      el.appendChild(span);
+      if (opts && opts.undo) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'toast-undo';
+        b.textContent = 'Hoàn tác';
+        b.onclick = () => {
+          opts.undo();
+          el.classList.remove('show');
+        };
+        el.appendChild(b);
+      }
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), (opts && opts.duration) || 2800);
+    }
+
+    function formatVNDateTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d)) return iso;
+      const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+      return days[d.getDay()] + ', ' +
+        String(d.getDate()).padStart(2, '0') + '/' +
+        String(d.getMonth() + 1).padStart(2, '0') + ' · ' +
+        String(d.getHours()).padStart(2, '0') + ':' +
+        String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function getDrivePreviewUrl(url) {
+      if (!url) return '';
+      const m = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+      return '';
+    }
+
+    function toDatePart(iso) { return (iso || '').slice(0, 10) || '2026-12-30'; }
+    function toTimePart(iso) { return (iso || '').slice(11, 16) || '12:00'; }
+
+    function statusBadge(st) {
+      if (st === 'pending') return ['Chờ duyệt', 'pill-amber'];
+      if (st === 'approved') return ['Đã duyệt', 'pill-blue'];
+      return ['Đã lên lịch', 'pill-green'];
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function renderPages() {
+      const strip = document.getElementById('pagesStrip');
+      strip.innerHTML = PAGES.map(pg => {
+        const pgPosts = posts.filter(p => p.page_name === pg.name);
+        const pending = pgPosts.filter(p => p.status === 'pending').length;
+        const approved = pgPosts.filter(p => p.status === 'approved').length;
+        const scheduled = pgPosts.filter(p => p.status === 'scheduled').length;
+        const upcoming = approved + scheduled;
+        let pillClass = 'pill-green', pillText = '● Ổn định';
+        if (upcoming === 0) { pillClass = 'pill-red'; pillText = '● Hết bài!'; }
+        else if (upcoming <= 2) { pillClass = 'pill-amber'; pillText = '● Sắp hết bài'; }
+        const isActive = activePage === pg.name;
+        return '<div class="page-card ' + (isActive ? 'active' : '') + '" data-page="' + escapeHtml(pg.name) + '">' +
+          '<div class="page-top"><span class="page-name">' + escapeHtml(pg.name) + '</span>' +
+          '<span class="alert-pill ' + pillClass + '">' + pillText + '</span></div>' +
+          '<div class="page-counts">' +
+            '<span>Chưa duyệt: <strong>' + pending + '</strong></span>' +
+            '<span>Đã duyệt: <strong>' + approved + '</strong></span>' +
+            '<span>Đã lên lịch: <strong>' + scheduled + '</strong></span>' +
+          '</div></div>';
+      }).join('');
+      strip.querySelectorAll('.page-card').forEach(el => {
+        el.onclick = () => {
+          activePage = (activePage === el.dataset.page) ? 'ALL' : el.dataset.page;
+          render();
+        };
+      });
+    }
+
+    function getVisibleList() {
+      let list = posts.filter(p => activePage === 'ALL' || p.page_name === activePage);
+      if (activeTab !== 'all') list = list.filter(p => p.status === activeTab);
+      return list.sort((a, b) => (a.scheduled_time || '').localeCompare(b.scheduled_time || ''));
+    }
+
+    function renderTabs() {
+      const pool = activePage === 'ALL' ? posts : posts.filter(p => p.page_name === activePage);
+      const counts = {
+        pending: pool.filter(p => p.status === 'pending').length,
+        approved: pool.filter(p => p.status === 'approved').length,
+        scheduled: pool.filter(p => p.status === 'scheduled').length,
+        all: pool.length,
+      };
+      const labels = { pending: 'Chờ duyệt', approved: 'Đã duyệt', scheduled: 'Đã lên lịch', all: 'Tất cả' };
+      document.querySelectorAll('.tab').forEach(btn => {
+        const t = btn.dataset.tab;
+        btn.textContent = labels[t] + ' (' + counts[t] + ')';
+        btn.classList.toggle('active', activeTab === t);
+      });
+      const batchBtn = document.getElementById('btnBatchApprove');
+      batchBtn.style.display = (activeTab === 'pending' && counts.pending > 1) ? 'inline-block' : 'none';
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('grid');
+      const list = getVisibleList();
+      if (!list.length) {
+        grid.innerHTML = (!ghToken && !geminiKey)
+          ? '<div class="empty">Chào bạn! 👋<br><br>Bấm nút bên dưới để nhập mã kết nối 1 lần trên điện thoại là thấy toàn bộ bài thật ngay.<br><br><button class="btn-primary" onclick="openGithubModal(\'\')">⚙ Kết nối ngay</button></div>'
+          : '<div class="empty">Chưa có bài nào ở mục này ✨<br><br><button class="btn-idea" onclick="openIdea()">✨ Tạo bài mới ngay</button></div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const [stLabel, stClass] = statusBadge(p.status);
+        const isExp = expandedIds.has(p.id);
+        let mediaHtml = '';
+        if (p.media_type === 'video') {
+          if (p.media_preview && !/^https?:/.test(p.media_preview)) {
+            const posterAttr = p.media_poster ? ' poster="' + escapeHtml(p.media_poster) + '"' : '';
+            mediaHtml = '<div class="media-box" style="background:#111">' +
+              '<video src="' + escapeHtml(p.media_preview) + '"' + posterAttr + ' controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:contain;display:block"></video>' +
+              '</div>' +
+              (p.media_backup ? '<div style="padding:6px 16px 0;font-size:12px"><a href="' + escapeHtml(p.media_backup) + '" target="_blank" style="color:var(--primary);text-decoration:none;font-weight:600">Mở bản gốc trên Google Drive ↗</a></div>' : '');
+          } else {
+            mediaHtml = '<div class="media-box"><div class="video-placeholder">' +
+              '<div class="video-icon">🎬</div><div><strong>Bài Video</strong></div>' +
+              '<div class="video-note">Bấm mở để xem trực tiếp trên Google Drive</div>' +
+              '<div class="video-actions">' +
+                (p.media_preview ? '<a href="' + escapeHtml(p.media_preview) + '" target="_blank" class="btn-primary" style="color:#fff;padding:8px 14px;border-radius:10px">▶ Mở xem Video trên Drive ↗</a>' : '') +
+              '</div></div></div>';
+          }
+        } else if (p.media_type === 'image' && p.media_preview) {
+          mediaHtml = '<div class="media-box"><img src="' + escapeHtml(p.media_preview) + '" alt="Ảnh bài viết" loading="lazy" /></div>';
+        }
+
+        const promptHtml = p.first_comment
+          ? '<details class="prompt-box"><summary>💬 Xem bình luận Prompt tự động</summary><p>' + escapeHtml(p.first_comment) + '</p></details>'
+          : '';
+
+        let actionHtml = '';
+        if (p.status === 'pending') {
+          actionHtml = '<button class="btn-approve" data-act="approve" data-id="' + escapeHtml(p.id) + '">✓ Duyệt bài</button>' +
+                       '<button class="btn-soft" data-act="edit" data-id="' + escapeHtml(p.id) + '">Sửa</button>' +
+                       '<button class="btn-delete" data-act="delete" data-id="' + escapeHtml(p.id) + '" title="Xóa bài nháp chờ duyệt">🗑 Xóa</button>';
+        } else if (p.status === 'approved') {
+          actionHtml = '<button class="btn-soft" style="flex:1" data-act="unapprove" data-id="' + escapeHtml(p.id) + '">↩ Chờ duyệt lại</button>' +
+                       '<button class="btn-soft" data-act="edit" data-id="' + escapeHtml(p.id) + '">Sửa</button>';
+        } else {
+          actionHtml = '<button class="btn-soft" style="flex:1" data-act="edit" data-id="' + escapeHtml(p.id) + '">Xem / Sửa</button>';
+        }
+
+        return '<article class="post-card">' +
+          '<div class="post-top"><div><div class="post-who">' + escapeHtml(p.page_name) + '</div>' +
+          '<div class="post-when">🗓 ' + formatVNDateTime(p.scheduled_time) + '</div></div>' +
+          '<span class="alert-pill ' + stClass + '">' + stLabel + '</span></div>' +
+          mediaHtml +
+          '<div class="post-body">' +
+            '<div class="caption ' + (isExp ? 'expanded' : '') + '">' + escapeHtml(p.message) + '</div>' +
+            '<button class="more-btn" data-act="more" data-id="' + escapeHtml(p.id) + '">' + (isExp ? 'Thu gọn' : 'Xem thêm') + '</button>' +
+            promptHtml +
+          '</div>' +
+          '<div class="post-actions">' + actionHtml + '</div>' +
+        '</article>';
+      }).join('');
+    }
+
+    // Event delegation on #grid so button clicks always work reliably
+    document.getElementById('grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const act = btn.dataset.act;
+      const idx = posts.findIndex(x => x.id === id);
+      const item = idx >= 0 ? posts[idx] : null;
+      if (!item) return;
+      if (act === 'approve') {
+        item.status = 'approved'; savePosts(); render();
+        if (ghToken) {
+          ghMutatePosts(arr => {
+            const f = arr.find(x => x.id === id);
+            if (!f) return { skip: true };
+            f.status = 'ready';
+          }, 'Approve ' + id + ' via dashboard')
+            .then(() => toast('Đã duyệt & lưu lên GitHub ✓')).catch(() => {});
+        } else {
+          toast('Đã duyệt bài cho ' + item.page_name + ' ✓');
+        }
+      }
+      else if (act === 'unapprove') {
+        item.status = 'pending'; savePosts(); render();
+        if (ghToken) {
+          ghMutatePosts(arr => {
+            const f = arr.find(x => x.id === id);
+            if (!f || f.status === 'scheduled') return { skip: true };
+            f.status = 'draft';
+          }, 'Move ' + id + ' back to draft')
+            .then(() => toast('Đã chuyển về Chờ duyệt trên GitHub')).catch(() => {});
+        } else {
+          toast('Đã chuyển về Chờ duyệt');
+        }
+      }
+      else if (act === 'edit') openModal(item);
+      else if (act === 'delete') {
+        if (item.status !== 'pending') return;
+        lastDeleted = { item, idx };
+        posts = posts.filter(x => x.id !== id);
+        expandedIds.delete(id);
+        loadedVideos.delete(id);
+        savePosts();
+        render();
+        if (ghToken) {
+          ghMutatePosts(arr => {
+            const i = arr.findIndex(x => x.id === id);
+            if (i < 0 || arr[i].status !== 'draft') return { skip: true };
+            arr.splice(i, 1);
+          }, 'Delete draft ' + id + ' via dashboard').catch(() => {});
+        }
+        toast(
+          ghToken ? 'Đã xóa bài nháp trên GitHub' : 'Đã xóa bài chờ duyệt',
+          {
+            duration: 5000,
+            undo: () => {
+              if (!lastDeleted) return;
+              const restore = lastDeleted.item;
+              const insertAt = Math.min(lastDeleted.idx, posts.length);
+              posts.splice(insertAt, 0, restore);
+              lastDeleted = null;
+              savePosts();
+              render();
+              if (ghToken) {
+                ghMutatePosts(arr => {
+                  if (arr.some(x => x.id === restore.id)) return { skip: true };
+                  arr.push(toGhPostObject({ ...restore, status: 'pending' }));
+                }, 'Restore draft ' + restore.id)
+                  .then(() => toast('Đã khôi phục bài lên GitHub ✓')).catch(() => {});
+              } else {
+                toast('Đã khôi phục bài ✓');
+              }
+            },
+          }
+        );
+      }
+      else if (act === 'more') { expandedIds.has(id) ? expandedIds.delete(id) : expandedIds.add(id); renderGrid(); }
+      else if (act === 'play') { loadedVideos.add(id); renderGrid(); }
+    });
+
+    function render() { renderPages(); renderTabs(); renderGrid(); }
+
+    // Batch approve
+    document.getElementById('btnBatchApprove').onclick = () => {
+      const list = getVisibleList().filter(p => p.status === 'pending');
+      if (!list.length) return;
+      const ids = new Set(list.map(p => p.id));
+      list.forEach(p => { p.status = 'approved'; });
+      savePosts();
+      render();
+      if (ghToken) {
+        ghMutatePosts(arr => {
+          arr.forEach(x => { if (ids.has(x.id) && x.status !== 'scheduled') x.status = 'ready'; });
+        }, 'Batch approve ' + list.length + ' post(s)')
+          .then(() => toast('Đã duyệt ' + list.length + ' bài lên GitHub ✓')).catch(() => {});
+      } else {
+        toast('Đã duyệt ' + list.length + ' bài ✓');
+      }
+    };
+
+    // Edit/Create modal
+    const backdrop = document.getElementById('backdrop');
+    window.openModal = function(item) {
+      document.getElementById('modalTitle').textContent = item ? 'Chỉnh sửa bài viết' : 'Soạn bài mới';
+      document.getElementById('fId').value = item ? item.id : '';
+      document.getElementById('fPage').value = item ? item.page_name : (activePage !== 'ALL' ? activePage : 'Cộng Đồng KindTech');
+      document.getElementById('fType').value = item ? item.media_type : 'image';
+      document.getElementById('fDate').value = item ? toDatePart(item.scheduled_time) : '2027-01-05';
+      document.getElementById('fTime').value = item ? toTimePart(item.scheduled_time) : '12:00';
+      document.getElementById('fMessage').value = item ? item.message : '';
+      document.getElementById('fComment').value = item ? (item.first_comment || '') : '';
+      const isDataMedia = item && item.media_preview && /^data:/.test(item.media_preview);
+      document.getElementById('fMedia').value = item
+        ? (isDataMedia ? (item.media_backup || item.local_file || '') : (item.media_preview || ''))
+        : '';
+      document.getElementById('fMedia').placeholder = isDataMedia
+        ? 'Đã gắn sẵn ảnh/video xem trước — để nguyên hoặc dán link mới nếu muốn đổi'
+        : 'Ví dụ: ./demo_post_image.jpg hoặc https://drive.google.com/file/d/.../view';
+      backdrop.classList.add('open');
+    };
+    document.getElementById('btnNew').onclick = () => openModal(null);
+    document.getElementById('btnCancel').onclick = () => backdrop.classList.remove('open');
+    backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); };
+
+    document.getElementById('postForm').onsubmit = (e) => {
+      e.preventDefault();
+      const id = document.getElementById('fId').value;
+      const pageName = document.getElementById('fPage').value;
+      const pg = PAGES.find(x => x.name === pageName);
+      const existing = id ? posts.find(x => x.id === id) : null;
+      const mediaInput = document.getElementById('fMedia').value.trim();
+      const keepEmbedded = existing && existing.media_preview && /^data:/.test(existing.media_preview) &&
+        (!mediaInput || mediaInput === existing.media_backup || mediaInput === existing.local_file);
+      const payload = {
+        id: id || ('bai-' + Date.now()),
+        page_name: pageName,
+        asset_id: pg ? pg.asset_id : '',
+        media_type: document.getElementById('fType').value,
+        media_preview: keepEmbedded ? existing.media_preview : mediaInput,
+        media_poster: keepEmbedded ? (existing.media_poster || '') : '',
+        message: document.getElementById('fMessage').value.trim(),
+        first_comment: document.getElementById('fComment').value.trim(),
+        scheduled_time: document.getElementById('fDate').value + 'T' + document.getElementById('fTime').value + ':00+07:00',
+      };
+      const cleanMediaVal = keepEmbedded
+        ? (existing.media_backup || existing.local_file || '')
+        : mediaInput;
+      if (id) {
+        const idx = posts.findIndex(x => x.id === id);
+        const updated = idx >= 0 ? { ...posts[idx], ...payload, media_backup: /^https?:/.test(cleanMediaVal) ? cleanMediaVal : '', local_file: !/^https?:/.test(cleanMediaVal) ? cleanMediaVal : '' } : null;
+        if (idx >= 0) posts[idx] = updated;
+        loadedVideos.delete(id);
+        if (ghToken && updated) {
+          ghMutatePosts(arr => {
+            const j = arr.findIndex(x => x.id === id);
+            if (j < 0) return { skip: true };
+            arr[j] = { ...arr[j], ...toGhPostObject(updated) };
+          }, 'Update post ' + id + ' via dashboard')
+            .then(() => toast('Đã lưu chỉnh sửa lên GitHub ✓')).catch(() => {});
+        } else {
+          toast('Đã lưu chỉnh sửa ✓');
+        }
+      } else {
+        const newPost = { ...payload, media_backup: /^https?:/.test(cleanMediaVal) ? cleanMediaVal : '', local_file: !/^https?:/.test(cleanMediaVal) ? cleanMediaVal : '', status: 'pending' };
+        posts.unshift(newPost);
+        activeTab = 'pending';
+        if (ghToken) {
+          ghMutatePosts(arr => {
+            arr.push(toGhPostObject(newPost));
+          }, 'Create draft ' + newPost.id + ' via dashboard')
+            .then(() => toast('Đã thêm bài lên GitHub ✓')).catch(() => {});
+        } else {
+          toast('Đã thêm bài vào Chờ duyệt ✓');
+        }
+      }
+      savePosts();
+      backdrop.classList.remove('open');
+      render();
+    };
+
+    // Idea modal (Cách A)
+    const ideaBackdrop = document.getElementById('ideaBackdrop');
+    function updateIdeaPreview() {
+      const pg = document.getElementById('iPage').value;
+      const cnt = document.getElementById('iCount').value;
+      const start = document.getElementById('iStart').value;
+      const time = document.getElementById('iTime').value;
+      const theme = document.getElementById('iTheme').value.trim() || 'tự gợi ý phù hợp với Fanpage';
+      const cmt = document.getElementById('iComment').value;
+      const txt = 'Lên ý tưởng ' + cnt + ' bài cho trang ' + pg +
+        ', bắt đầu từ ngày ' + start + ' lúc ' + time +
+        '. Chủ đề tuần mới: ' + theme +
+        '. ' + cmt +
+        '. Tạo ảnh minh họa đồng bộ và xếp vào mục Chờ duyệt trên dashboard.html giúp tôi.';
+      document.getElementById('ideaPreview').textContent = txt;
+    }
+    window.openIdea = function() {
+      if (activePage !== 'ALL') document.getElementById('iPage').value = activePage;
+      updateIdeaPreview();
+      ideaBackdrop.classList.add('open');
+    };
+    document.getElementById('btnIdea').onclick = window.openIdea;
+    document.getElementById('btnIdeaClose').onclick = () => ideaBackdrop.classList.remove('open');
+    ideaBackdrop.onclick = (e) => { if (e.target === ideaBackdrop) ideaBackdrop.classList.remove('open'); };
+    ['iPage','iCount','iStart','iTime','iTheme','iComment'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateIdeaPreview);
+      document.getElementById(id).addEventListener('change', updateIdeaPreview);
+    });
+    document.getElementById('btnIdeaCopy').onclick = async () => {
+      const txt = document.getElementById('ideaPreview').textContent;
+      try {
+        await navigator.clipboard.writeText(txt);
+        toast('Đã copy! Dán vào khung chat gửi tôi nhé ✨');
+      } catch (e) {
+        toast('Bạn bôi đen đoạn mẫu trên để copy nhé');
+      }
+    };
+
+    document.getElementById('btnIdeaGenerate').onclick = async () => {
+      const st = document.getElementById('ideaGenStatus');
+      const btn = document.getElementById('btnIdeaGenerate');
+      if (!geminiKey) {
+        ideaBackdrop.classList.remove('open');
+        openGithubModal('Dán mã Gemini API Key (0đ) vào ô đầu tiên để tạo bài ngay trên web!');
+        return;
+      }
+      const pgName = document.getElementById('iPage').value;
+      const pg = PAGES.find(x => x.name === pgName) || PAGES[0];
+      const cnt = Number(document.getElementById('iCount').value) || 3;
+      const start = document.getElementById('iStart').value;
+      const time = document.getElementById('iTime').value;
+      const theme = document.getElementById('iTheme').value.trim() || 'tự gợi ý phù hợp với Fanpage';
+      const wantCmt = document.getElementById('iComment').value.indexOf('Có') === 0;
+
+      const sys = [
+        'Ban la tro ly viet bai Facebook Fanpage tieng Viet, giong am ap, tu nhien, thuc dung.',
+        'Tra ve DUY NHAT mot JSON object dung mau:',
+        '{"posts":[{"scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"..."}]}',
+        '- Fanpage: "' + pg.name + '".',
+        '- Tao DUNG ' + cnt + ' bai lien tiep moi ngay, bat dau tu ngay ' + start + ' luc ' + time + ' (+07:00).',
+        '- Chu de: ' + theme + '.',
+        (pg.name === 'Cộng Đồng KindTech' ? '- Dat tieu de dau bai dang "🐟 TECH TODAY: ỨNG DỤNG ...".' : '- Giong ngan gon, than thien, de ung dung ngay.'),
+        (wantCmt ? '- Tach Prompt mau copy dung ngay vao truong first_comment.' : '- De first_comment="".'),
+        '- Moi bai kem 3-5 hashtag cuoi bai.',
+      ].join('\n');
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang viết bài...';
+      st.textContent = 'Đang nhờ AI viết ' + cnt + ' bài cho ' + pg.name + '...';
+      try {
+        const res = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(geminiKey),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: sys }] },
+              contents: [{ role: 'user', parts: [{ text: 'Hãy tạo đủ ' + cnt + ' bài viết theo đúng hướng dẫn.' }] }],
+              generationConfig: { temperature: 0.8, responseMimeType: 'application/json' },
+            }),
+          }
+        );
+        if (!res.ok) throw new Error('Gemini HTTP ' + res.status + ': ' + (await res.text()).slice(0, 200));
+        const data = await res.json();
+        const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+          data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+        const parsed = JSON.parse(raw || '{}');
+        const list = Array.isArray(parsed.posts) ? parsed.posts : [];
+        if (!list.length) throw new Error('AI không trả về bài nào.');
+        const stamp = Date.now().toString(36);
+        const created = list.map((it, idx) => ({
+          id: 'ai-' + stamp + '-' + (idx + 1),
+          page_name: pg.name,
+          asset_id: pg.asset_id,
+          media_type: 'text',
+          media_preview: '',
+          media_poster: '',
+          media_backup: '',
+          local_file: '',
+          message: String(it.message || '').trim(),
+          first_comment: wantCmt ? String(it.first_comment || '').trim() : '',
+          scheduled_time: String(it.scheduled_time || (start + 'T' + time + ':00+07:00')).trim(),
+          status: 'pending',
+        }));
+        posts = [...created, ...posts];
+        activeTab = 'pending';
+        activePage = 'ALL';
+        savePosts();
+        render();
+        if (ghToken) {
+          ghMutatePosts(arr => {
+            created.forEach(p => arr.push(toGhPostObject(p)));
+          }, 'Add ' + created.length + ' AI draft post(s) via dashboard').catch(() => {});
+        }
+        st.textContent = '';
+        ideaBackdrop.classList.remove('open');
+        toast('✅ Đã tạo ' + created.length + ' bài mới vào mục Chờ duyệt!', { duration: 4000 });
+      } catch (err) {
+        st.textContent = '⚠ Lỗi: ' + (err.message || err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Tạo bài ngay';
+      }
+    };
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.onclick = () => { activeTab = btn.dataset.tab; render(); };
+    });
+
+    const btnReset = document.getElementById('btnReset');
+    btnReset.onclick = () => {
+      if (!resetArmed) {
+        resetArmed = true;
+        btnReset.textContent = 'Bấm lần nữa để khôi phục';
+        btnReset.style.color = '#b91c1c';
+        if (resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          resetArmed = false;
+          btnReset.textContent = 'Khôi phục mẫu gốc';
+          btnReset.style.color = '';
+        }, 4000);
+        return;
+      }
+      resetArmed = false;
+      if (resetTimer) clearTimeout(resetTimer);
+      btnReset.textContent = 'Khôi phục mẫu gốc';
+      btnReset.style.color = '';
+      posts = JSON.parse(JSON.stringify(DEFAULT_POSTS));
+      loadedVideos.clear();
+      savePosts();
+      render();
+      toast('Đã khôi phục mẫu gốc ✓');
+    };
+
+    document.getElementById('btnExport').onclick = () => {
+      const exportData = posts.map(p => {
+        const isData = p.media_preview && /^data:/.test(p.media_preview);
+        const cleanMedia = isData ? (p.media_backup || p.local_file || '') : (p.media_preview || '');
+        return {
+          id: p.id,
+          platform: 'facebook',
+          page_name: p.page_name,
+          asset_id: p.asset_id,
+          media_type: p.media_type,
+          scheduled_time: p.scheduled_time,
+          message: p.message,
+          first_comment: p.first_comment || '',
+          image_url: p.media_type === 'image' && /^https?:/.test(cleanMedia) ? cleanMedia : '',
+          image_path: p.media_type === 'image' && !/^https?:/.test(cleanMedia) ? cleanMedia : '',
+          video_url: p.media_type === 'video' ? cleanMedia : '',
+          status: p.status === 'approved' ? 'ready' : (p.status === 'scheduled' ? 'scheduled' : 'draft'),
+        };
+      });
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'posts.json';
+      a.click();
+      toast('Đã tải posts.json — sẵn sàng đẩy lên GitHub!');
+    };
+
+    // GitHub + Gemini Connection modal
+    const githubBackdrop = document.getElementById('githubBackdrop');
+    function openGithubModal(customNote) {
+      document.getElementById('gmKey').value = geminiKey;
+      document.getElementById('ghToken').value = ghToken;
+      document.getElementById('ghStatus').textContent = customNote || (
+        (ghToken ? '✓ Đã nối GitHub (' + GH_REPO + '). ' : 'Chưa nối GitHub. ') +
+        (geminiKey ? '✓ Đã nối AI viết bài.' : 'Chưa dán Gemini Key.')
+      );
+      document.getElementById('btnGithubDisconnect').style.display = (ghToken || geminiKey) ? 'inline-block' : 'none';
+      githubBackdrop.classList.add('open');
+    }
+    document.getElementById('btnGithub').onclick = () => openGithubModal('');
+    document.getElementById('btnGithubClose').onclick = () => githubBackdrop.classList.remove('open');
+    githubBackdrop.onclick = (e) => { if (e.target === githubBackdrop) githubBackdrop.classList.remove('open'); };
+    document.getElementById('btnGithubDisconnect').onclick = () => {
+      saveGhToken('');
+      saveGeminiKey('');
+      ghImageCache.clear();
+      posts = JSON.parse(JSON.stringify(DEFAULT_POSTS));
+      savePosts();
+      render();
+      githubBackdrop.classList.remove('open');
+      toast('Đã ngắt kết nối — quay về chế độ xem thử');
+    };
+    document.getElementById('btnGithubSave').onclick = async () => {
+      const gm = document.getElementById('gmKey').value.trim();
+      const tok = document.getElementById('ghToken').value.trim();
+      const st = document.getElementById('ghStatus');
+      saveGeminiKey(gm);
+      if (tok) {
+        st.textContent = 'Đang kiểm tra kết nối GitHub...';
+        saveGhToken(tok);
+        const ok = await syncFromGitHub(true);
+        if (!ok) {
+          st.textContent = '⚠ Không nối được GitHub — kiểm tra lại mã github_pat_... (Gemini Key đã lưu xong!).';
+          return;
+        }
+      } else {
+        saveGhToken('');
+        if (gm) toast('Đã lưu Gemini Key — bấm "✨ Lên ý tưởng tuần mới" để tạo bài ngay! ✓');
+      }
+      githubBackdrop.classList.remove('open');
+    };
+    document.getElementById('btnRefresh').onclick = () => syncFromGitHub(true);
+    document.getElementById('btnRunSchedule').onclick = ghTriggerSchedule;
+
+    updateSyncUI('idle');
+    render();
+    if (ghToken) syncFromGitHub(false);
+  </script>
+</body>
+</html>
