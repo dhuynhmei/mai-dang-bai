@@ -392,8 +392,8 @@
       </div>
       <label for="impGoogleUrl">Cách 1 — Link Google Sheet (tùy chọn)</label>
       <input type="text" id="impGoogleUrl" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
-      <label for="impPostFile">Cách 2 — Hoặc chọn file danh sách bài trên máy (.csv / .json / .txt)</label>
-      <input type="file" id="impPostFile" accept=".csv,.json,.txt" />
+      <label for="impPostFile">Cách 2 — Hoặc chọn file danh sách bài trên máy (.csv / .json / .txt / .md)</label>
+      <input type="file" id="impPostFile" accept=".csv,.json,.txt,.md,.markdown" />
       <label for="impMediaFolder">Thư mục ảnh / video trên máy để tự ghép (tùy chọn)</label>
       <input type="file" id="impMediaFolder" webkitdirectory multiple accept="image/*,video/*" />
       <div id="impFolderNote" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
@@ -1782,6 +1782,92 @@
       });
     }
 
+    function parseMarkdownPosts(rawText, pgName, getSlotAt) {
+      const clean = String(rawText || '').replace(/^\uFEFF/, '');
+      const stamp = Date.now().toString(36);
+      const out = [];
+
+      // 1) Thu parse bang Markdown (| cot 1 | cot 2 | ... |) neu co
+      const lines = clean.split(/\r?\n/);
+      const tableRows = [];
+      for (const ln of lines) {
+        const t = ln.trim();
+        if (t.startsWith('|') && t.endsWith('|') && t.split('|').length >= 4) {
+          const cells = t.slice(1, -1).split('|').map(c => c.trim());
+          if (cells.every(c => /^:?-{2,}:?$/.test(c))) continue; // dong gach ngang |---|---|
+          tableRows.push(cells);
+        }
+      }
+      if (tableRows.length >= 2) {
+        const headers = tableRows[0].map(h => normalizeVi(h));
+        const findCol = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
+        const cTitle = findCol(['chu de', 'tieu de', 'title', 'topic', 'bai']);
+        const cMsg = findCol(['noi dung', 'content', 'caption', 'message']);
+        const cCmt = findCol(['binh luan', 'prompt', 'comment']);
+        const cDate = findCol(['ngay gio', 'ngay', 'date', 'time', 'lich']);
+        const cMedia = findCol(['anh', 'video', 'media', 'hinh', 'file', 'link']);
+        for (let i = 1; i < tableRows.length; i++) {
+          const r = tableRows[i];
+          const titleVal = cTitle >= 0 ? String(r[cTitle] || '').replace(/\*\*/g, '').trim() : '';
+          const msgVal = cMsg >= 0 ? String(r[cMsg] || '').replace(/<br\s*\/?>/gi, '\n').trim() : '';
+          const combined = msgVal || titleVal;
+          if (!combined || combined.length < 10) continue;
+          const dateRaw = cDate >= 0 ? r[cDate] : combined;
+          const timeMatch = String(dateRaw || '').match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+          const slot = timeMatch ? (String(timeMatch[1]).padStart(2, '0') + ':' + timeMatch[2]) : getSlotAt(out.length);
+          out.push({
+            id: 'md-' + stamp + '-' + (out.length + 1),
+            title: titleVal || combined.split(/\r?\n/)[0].slice(0, 70),
+            message: combined,
+            first_comment: cCmt >= 0 ? String(r[cCmt] || '').replace(/<br\s*\/?>/gi, '\n').trim() : '',
+            scheduled_time: parseDateToIso(dateRaw, slot),
+            media_url: cMedia >= 0 ? String(r[cMedia] || '').trim() : '',
+            page_name: pgName,
+          });
+        }
+        if (out.length) return out;
+      }
+
+      // 2) Parse theo tung muc Heading (## / ### / ---)
+      const sections = clean
+        .split(/(?=^#{2,4}\s+)|\n\s*---\s*\n/m)
+        .map(s => s.trim())
+        .filter(s => s.length >= 25);
+
+      for (const sec of sections) {
+        // Bo qua tieu de tong quan khong phai noi dung bai
+        const firstLine = sec.split(/\r?\n/)[0].replace(/^#{1,6}\s*/, '').replace(/\*\*/g, '').trim();
+        const normFirst = normalizeVi(firstLine);
+        if (/^(muc luc|tong quan|quy tac|ghi chu|luu y|huong dan|ke hoach|lich dang)$/.test(normFirst)) continue;
+        const body = sec.replace(/^#{1,6}\s+.*(?:\r?\n|$)/, '').trim() || sec;
+        const dateRaw = firstLine + ' ' + body.slice(0, 200);
+        const dateMatch = dateRaw.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/);
+        const timeMatch = dateRaw.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+        const slot = timeMatch ? (String(timeMatch[1]).padStart(2, '0') + ':' + timeMatch[2]) : getSlotAt(out.length);
+        // Tach rieng binh luan Prompt neu trong bai co ghi chu "Bình luận" / "Prompt"
+        let message = body;
+        let firstComment = '';
+        const cmtSplit = body.split(/\n\s*(?:\*\*)?(?:bình luận|comment|prompt mẫu|first_comment)[^\n:]*:\s*(?:\*\*)?/i);
+        if (cmtSplit.length >= 2 && cmtSplit[0].trim().length >= 20) {
+          message = cmtSplit[0].trim();
+          firstComment = cmtSplit.slice(1).join('\n').trim();
+        }
+        // Loai bo ky hieu markdown thua cho caption sach dep
+        message = message.replace(/^>\s?/gm, '').replace(/\*\*([^*]+)\*\*/g, '$1').trim();
+        if (message.length < 15) continue;
+        out.push({
+          id: 'md-' + stamp + '-' + (out.length + 1),
+          title: firstLine.slice(0, 80),
+          message,
+          first_comment: firstComment,
+          scheduled_time: parseDateToIso(dateMatch ? dateMatch[0] : '', slot),
+          media_url: '',
+          page_name: pgName,
+        });
+      }
+      return out;
+    }
+
     document.getElementById('btnImportRun').onclick = async () => {
       const resEl = document.getElementById('impResult');
       const btn = document.getElementById('btnImportRun');
@@ -1797,7 +1883,7 @@
         .filter(f => /^(image|video)\//.test(f.type) || /\.(jpe?g|png|webp|mp4|mov|webm)$/i.test(f.name));
 
       if (!gUrl && !postFile) {
-        const msg = 'Vui lòng dán Link Google Sheet HOẶC chọn file (.csv / .json / .txt) trên máy.';
+        const msg = 'Vui lòng dán Link Google Sheet HOẶC chọn file (.csv / .json / .txt / .md) trên máy.';
         resEl.innerHTML = '<div style="padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">⚠ ' + msg + '</div>';
         resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         toast('⚠ ' + msg, { duration: 4000 });
@@ -1836,7 +1922,9 @@
         }
 
         let rawItems = [];
-        if (fileExt === 'json' || rawText.trim().startsWith('[') || rawText.trim().startsWith('{')) {
+        if (fileExt === 'md' || fileExt === 'markdown') {
+          rawItems = parseMarkdownPosts(rawText, pg.name, getSlotAt);
+        } else if (fileExt === 'json' || rawText.trim().startsWith('[') || rawText.trim().startsWith('{')) {
           const parsed = JSON.parse(rawText);
           const arr = Array.isArray(parsed) ? parsed : (parsed.posts || []);
           rawItems = arr.map((x, idx) => ({
