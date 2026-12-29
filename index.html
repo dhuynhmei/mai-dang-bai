@@ -243,7 +243,9 @@
       <button class="tab" data-tab="scheduled">Đã lên lịch</button>
       <button class="tab" data-tab="all">Tất cả</button>
       <div class="tabs-right">
-        <button class="btn-batch" id="btnBatchApprove" style="display:none">✓ Duyệt hết bài đang hiện</button>
+        <button class="btn-soft" id="btnToggleSelectAll" style="display:none;padding:7px 12px;font-size:13px">☐ Chọn hết</button>
+        <button class="btn-batch" id="btnBatchApprove" style="display:none">✓ Duyệt hết</button>
+        <button class="btn-delete" id="btnBatchDelete" style="display:none;padding:7px 12px;font-size:13px">🗑 Xóa đã chọn</button>
         <button class="reset-link" id="btnReset">Khôi phục mẫu gốc</button>
       </div>
     </nav>
@@ -286,8 +288,14 @@
         </div>
         <label for="fMessage">Nội dung bài viết</label>
         <textarea id="fMessage" required placeholder="Nhập nội dung bài viết..."></textarea>
-        <label for="fComment">Bình luận Prompt đi kèm (để trống nếu không cần)</label>
-        <textarea id="fComment" style="min-height:80px" placeholder="Ví dụ: 💡 Prompt mẫu copy dùng ngay..."></textarea>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+          <input type="checkbox" id="fHasComment" style="width:auto" />
+          <span>💬 Có đăng bình luận ở dưới bài (Prompt / link / ghi chú)</span>
+        </label>
+        <div id="fCommentWrap">
+          <label for="fComment">Nội dung bình luận tự động</label>
+          <textarea id="fComment" style="min-height:80px" placeholder="Ví dụ: 💡 Prompt mẫu copy dùng ngay..."></textarea>
+        </div>
         <label for="fMedia">Đường dẫn ảnh hoặc link Video Google Drive</label>
         <input type="text" id="fMedia" placeholder="Ví dụ: ./demo_post_image.jpg hoặc https://drive.google.com/file/d/.../view" />
         <div class="modal-footer">
@@ -365,6 +373,10 @@
       <label for="pDefaultTime">Các khung giờ đăng mỗi ngày (cách nhau dấu phẩy)</label>
       <input type="text" id="pDefaultTime" value="12:00" placeholder="Ví dụ: 08:30, 12:00, 19:30, 21:00" />
       <div id="pTimeChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+        <input type="checkbox" id="pDefaultComment" style="width:auto" />
+        <span>💬 Mặc định có đăng bình luận ở dưới bài (first_comment)</span>
+      </label>
       <div id="pShareBox" style="display:none;margin-top:12px;padding:9px 12px;border-radius:11px;background:#f8f5ef;border:1px solid var(--line);font-size:12.5px;word-break:break-all"></div>
       <div id="pStatus" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
       <div class="modal-footer">
@@ -453,8 +465,8 @@
 
   <script>
     const BASE_PAGES = [
-      { name: 'Cộng Đồng KindTech', asset_id: '532726473260140', slug: 'kindtech', default_time: '12:00', default_times: ['12:00'] },
-      { name: 'Huỳnh Mai AI', asset_id: '102861014910461', slug: 'huynhmai', default_time: '08:30', default_times: ['08:30', '19:30'] },
+      { name: 'Cộng Đồng KindTech', asset_id: '532726473260140', slug: 'kindtech', default_time: '12:00', default_times: ['12:00'], default_comment: true },
+      { name: 'Huỳnh Mai AI', asset_id: '102861014910461', slug: 'huynhmai', default_time: '08:30', default_times: ['08:30', '19:30'], default_comment: false },
     ];
     const QUICK_SLOTS = ['07:30', '08:00', '08:30', '09:00', '11:30', '12:00', '15:00', '18:00', '19:30', '20:00', '21:00'];
     function parseTimeSlots(raw) {
@@ -496,6 +508,7 @@
           slug,
           default_time: slots[0],
           default_times: slots,
+          default_comment: p.default_comment !== undefined ? !!p.default_comment : (slug === 'kindtech'),
           is_custom: !BASE_PAGES.some(b => b.slug === slug),
         });
       }
@@ -541,7 +554,10 @@
     let activeTab = 'pending';
     const expandedIds = new Set();
     const loadedVideos = new Set();
+    const selectedIds = new Set();
     const ghImageCache = new Map();
+    let batchDeleteArmed = false;
+    let batchDeleteTimer = null;
 
     function loadGeminiKey() {
       try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
@@ -971,7 +987,8 @@
             (info.nextDate ? ' <span style="color:var(--muted);font-weight:500">· viết tiếp từ ' + formatShortDay(info.nextDate) + '</span>' : '') + '</div>'
           : '<div style="font-size:12.5px;color:#991b1b;font-weight:600">📅 Chưa có bài nào được duyệt / lên lịch</div>';
         const slotsText = (pg.default_times || [pg.default_time || '12:00']).join(' · ');
-        const slotsHtml = '<div style="font-size:12px;color:var(--muted)">⏰ Khung giờ: <strong style="color:#374151">' + escapeHtml(slotsText) + '</strong> (' + (pg.default_times ? pg.default_times.length : 1) + ' bài/ngày)</div>';
+        const cmtTag = pg.default_comment ? ' · 💬 Kèm bình luận' : ' · Chỉ bài chính';
+        const slotsHtml = '<div style="font-size:12px;color:var(--muted)">⏰ Khung giờ: <strong style="color:#374151">' + escapeHtml(slotsText) + '</strong> (' + (pg.default_times ? pg.default_times.length : 1) + ' bài/ngày)' + cmtTag + '</div>';
         const isActive = activePage === pg.name;
         const editPageBtn = LOCKED_PAGE
           ? ''
@@ -1024,8 +1041,34 @@
         btn.textContent = labels[t] + ' (' + counts[t] + ')';
         btn.classList.toggle('active', activeTab === t);
       });
+      // Clean selectedIds of posts no longer visible or no longer pending
+      const visiblePending = getVisibleList().filter(p => p.status === 'pending');
+      const visiblePendingIds = new Set(visiblePending.map(p => p.id));
+      for (const sid of Array.from(selectedIds)) {
+        if (!visiblePendingIds.has(sid)) selectedIds.delete(sid);
+      }
+      const selCount = selectedIds.size;
+      const btnSelAll = document.getElementById('btnToggleSelectAll');
       const batchBtn = document.getElementById('btnBatchApprove');
-      batchBtn.style.display = (activeTab === 'pending' && counts.pending > 1) ? 'inline-block' : 'none';
+      const batchDel = document.getElementById('btnBatchDelete');
+      if (activeTab === 'pending' && visiblePending.length > 0) {
+        btnSelAll.style.display = 'inline-block';
+        btnSelAll.textContent = (selCount === visiblePending.length && selCount > 0) ? 'Bỏ chọn hết' : '☐ Chọn hết';
+        if (selCount > 0) {
+          batchBtn.style.display = 'inline-block';
+          batchBtn.textContent = '✓ Duyệt (' + selCount + ' đã chọn)';
+          batchDel.style.display = 'inline-block';
+          if (!batchDeleteArmed) batchDel.textContent = '🗑 Xóa (' + selCount + ' đã chọn)';
+        } else {
+          batchBtn.style.display = visiblePending.length > 1 ? 'inline-block' : 'none';
+          batchBtn.textContent = '✓ Duyệt hết (' + visiblePending.length + ')';
+          batchDel.style.display = 'none';
+        }
+      } else {
+        btnSelAll.style.display = 'none';
+        batchBtn.style.display = 'none';
+        batchDel.style.display = 'none';
+      }
     }
 
     function renderGrid() {
@@ -1085,9 +1128,13 @@
           actionHtml = '<button class="btn-soft" style="flex:1" data-act="edit" data-id="' + escapeHtml(p.id) + '">Xem / Sửa</button>';
         }
 
-        return '<article class="post-card">' +
-          '<div class="post-top"><div><div class="post-who">' + escapeHtml(p.page_name) + '</div>' +
-          '<div class="post-when">🗓 ' + formatVNDateTime(p.scheduled_time) + '</div></div>' +
+        const isSelected = p.status === 'pending' && selectedIds.has(p.id);
+        const selectBoxHtml = p.status === 'pending'
+          ? '<input type="checkbox" data-act="toggle_select" data-id="' + escapeHtml(p.id) + '"' + (isSelected ? ' checked' : '') + ' title="Chọn bài này" style="width:18px;height:18px;margin-right:8px;cursor:pointer;accent-color:var(--primary);flex-shrink:0" />'
+          : '';
+        return '<article class="post-card"' + (isSelected ? ' style="border:2px solid var(--primary)"' : '') + '>' +
+          '<div class="post-top"><div style="display:flex;align-items:center">' + selectBoxHtml + '<div><div class="post-who">' + escapeHtml(p.page_name) + '</div>' +
+          '<div class="post-when">🗓 ' + formatVNDateTime(p.scheduled_time) + '</div></div></div>' +
           '<span class="alert-pill ' + stClass + '">' + stLabel + '</span></div>' +
           mediaHtml +
           '<div class="post-body">' +
@@ -1109,6 +1156,14 @@
       const idx = posts.findIndex(x => x.id === id);
       const item = idx >= 0 ? posts[idx] : null;
       if (!item) return;
+      if (act === 'toggle_select') {
+        if (item.status !== 'pending') return;
+        if (selectedIds.has(id)) selectedIds.delete(id);
+        else selectedIds.add(id);
+        renderTabs();
+        renderGrid();
+        return;
+      }
       if (act === 'approve') {
         item.status = 'approved'; savePosts(); render();
         if (ghToken) {
@@ -1200,12 +1255,31 @@
 
     function render() { renderPages(); renderTabs(); renderGrid(); }
 
-    // Batch approve
+    function resetBatchDeleteBtn() {
+      batchDeleteArmed = false;
+      if (batchDeleteTimer) clearTimeout(batchDeleteTimer);
+      const bd = document.getElementById('btnBatchDelete');
+      if (bd) { bd.style.background = ''; bd.textContent = selectedIds.size ? ('🗑 Xóa (' + selectedIds.size + ' đã chọn)') : '🗑 Xóa đã chọn'; }
+    }
+
+    document.getElementById('btnToggleSelectAll').onclick = () => {
+      const visiblePending = getVisibleList().filter(p => p.status === 'pending');
+      if (!visiblePending.length) return;
+      if (selectedIds.size === visiblePending.length) selectedIds.clear();
+      else visiblePending.forEach(p => selectedIds.add(p.id));
+      resetBatchDeleteBtn();
+      renderTabs();
+      renderGrid();
+    };
+
+    // Batch approve (selected posts if checked, otherwise all visible pending)
     document.getElementById('btnBatchApprove').onclick = () => {
-      const list = getVisibleList().filter(p => p.status === 'pending');
+      const allPending = getVisibleList().filter(p => p.status === 'pending');
+      const list = selectedIds.size ? allPending.filter(p => selectedIds.has(p.id)) : allPending;
       if (!list.length) return;
       const ids = new Set(list.map(p => p.id));
-      list.forEach(p => { p.status = 'approved'; });
+      list.forEach(p => { p.status = 'approved'; selectedIds.delete(p.id); });
+      resetBatchDeleteBtn();
       savePosts();
       render();
       if (ghToken) {
@@ -1218,16 +1292,51 @@
       }
     };
 
+    // Batch delete selected pending drafts (2-click inline confirm, single GitHub commit)
+    document.getElementById('btnBatchDelete').onclick = () => {
+      const list = getVisibleList().filter(p => p.status === 'pending' && selectedIds.has(p.id));
+      if (!list.length) return;
+      const bd = document.getElementById('btnBatchDelete');
+      if (!batchDeleteArmed) {
+        batchDeleteArmed = true;
+        bd.textContent = 'Bấm lần nữa xóa ' + list.length + ' bài';
+        bd.style.background = '#fee2e2';
+        batchDeleteTimer = setTimeout(resetBatchDeleteBtn, 4000);
+        return;
+      }
+      const ids = new Set(list.map(p => p.id));
+      const backup = [...list];
+      posts = posts.filter(p => !ids.has(p.id));
+      selectedIds.clear();
+      resetBatchDeleteBtn();
+      savePosts();
+      render();
+      if (ghToken) {
+        ghMutatePosts(arr => {
+          for (let i = arr.length - 1; i >= 0; i--) {
+            if (ids.has(arr[i].id) && arr[i].status === 'draft') arr.splice(i, 1);
+          }
+        }, 'Batch delete ' + backup.length + ' draft(s)')
+          .then(() => toast('Đã xóa ' + backup.length + ' bài nháp trên GitHub ✓')).catch(() => {});
+      } else {
+        toast('Đã xóa ' + backup.length + ' bài nháp ✓');
+      }
+    };
+
     // Edit/Create modal
     const backdrop = document.getElementById('backdrop');
     window.openModal = function(item) {
       document.getElementById('modalTitle').textContent = item ? 'Chỉnh sửa bài viết' : 'Soạn bài mới';
       document.getElementById('fId').value = item ? item.id : '';
-      document.getElementById('fPage').value = item ? item.page_name : (activePage !== 'ALL' ? activePage : 'Cộng Đồng KindTech');
+      document.getElementById('fPage').value = item ? item.page_name : (activePage !== 'ALL' ? activePage : PAGES[0].name);
+      const pgObjForNew = ALL_PAGES.find(x => x.name === document.getElementById('fPage').value);
       document.getElementById('fType').value = item ? item.media_type : 'image';
       document.getElementById('fDate').value = item ? toDatePart(item.scheduled_time) : '2027-01-05';
       document.getElementById('fTime').value = item ? toTimePart(item.scheduled_time) : '12:00';
       document.getElementById('fMessage').value = item ? item.message : '';
+      const hasCmt = item ? !!String(item.first_comment || '').trim() : !!(pgObjForNew && pgObjForNew.default_comment);
+      document.getElementById('fHasComment').checked = hasCmt;
+      document.getElementById('fCommentWrap').style.display = hasCmt ? 'block' : 'none';
       document.getElementById('fComment').value = item ? (item.first_comment || '') : '';
       const isDataMedia = item && item.media_preview && /^data:/.test(item.media_preview);
       document.getElementById('fMedia').value = item
@@ -1238,6 +1347,9 @@
         : 'Ví dụ: ./demo_post_image.jpg hoặc https://drive.google.com/file/d/.../view';
       backdrop.classList.add('open');
     };
+    document.getElementById('fHasComment').addEventListener('change', (e) => {
+      document.getElementById('fCommentWrap').style.display = e.target.checked ? 'block' : 'none';
+    });
     document.getElementById('btnNew').onclick = () => openModal(null);
     document.getElementById('btnCancel').onclick = () => backdrop.classList.remove('open');
     backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); };
@@ -1259,7 +1371,7 @@
         media_preview: keepEmbedded ? existing.media_preview : mediaInput,
         media_poster: keepEmbedded ? (existing.media_poster || '') : '',
         message: document.getElementById('fMessage').value.trim(),
-        first_comment: document.getElementById('fComment').value.trim(),
+        first_comment: document.getElementById('fHasComment').checked ? document.getElementById('fComment').value.trim() : '',
         scheduled_time: document.getElementById('fDate').value + 'T' + document.getElementById('fTime').value + ':00+07:00',
       };
       const cleanMediaVal = keepEmbedded
@@ -1318,7 +1430,10 @@
       const info = getPageLatestInfo(pageName);
       if (info.nextDate) document.getElementById('iStart').value = info.nextDate;
       const pg = ALL_PAGES.find(p => p.name === pageName);
-      if (pg) document.getElementById('iTime').value = (pg.default_times || [pg.default_time || '12:00']).join(', ');
+      if (pg) {
+        document.getElementById('iTime').value = (pg.default_times || [pg.default_time || '12:00']).join(', ');
+        document.getElementById('iComment').value = pg.default_comment ? 'Có kèm bình luận Prompt' : 'Không cần bình luận Prompt';
+      }
     }
     window.openIdea = function() {
       if (activePage !== 'ALL') document.getElementById('iPage').value = activePage;
@@ -1589,6 +1704,7 @@
       document.getElementById('pDefaultTime').value = target
         ? (target.default_times || [target.default_time || '12:00']).join(', ')
         : '08:30, 12:00, 19:30';
+      document.getElementById('pDefaultComment').checked = target ? !!target.default_comment : false;
       renderPageTimeChips();
       document.getElementById('btnPageSave').textContent = target ? 'Lưu thay đổi' : '＋ Thêm trang';
       document.getElementById('pStatus').textContent = target && !target.is_custom
@@ -1613,12 +1729,13 @@
       const assetId = document.getElementById('pAssetId').value.trim();
       const slots = parseTimeSlots(document.getElementById('pDefaultTime').value);
       const defTime = slots[0];
+      const defComment = !!document.getElementById('pDefaultComment').checked;
       const st = document.getElementById('pStatus');
       if (!name) { st.textContent = 'Vui lòng nhập Tên Fanpage.'; return; }
 
       if (editSlug) {
         const oldPage = ALL_PAGES.find(p => p.slug === editSlug);
-        const entry = { name, asset_id: assetId, slug: editSlug, default_time: defTime, default_times: slots };
+        const entry = { name, asset_id: assetId, slug: editSlug, default_time: defTime, default_times: slots, default_comment: defComment };
         const ci = customPages.findIndex(p => (p.slug || slugifyPage(p.name)) === editSlug);
         if (ci >= 0) customPages[ci] = entry;
         else customPages.push(entry);
@@ -1645,7 +1762,7 @@
         st.textContent = 'Trang này đã có sẵn trong danh sách rồi.'; return;
       }
       const slug = slugifyPage(name);
-      const entry = { name, asset_id: assetId, slug, default_time: defTime, default_times: slots };
+      const entry = { name, asset_id: assetId, slug, default_time: defTime, default_times: slots, default_comment: defComment };
       customPages.push(entry);
       saveCustomPages(customPages);
       refreshPageSelects();
@@ -1748,6 +1865,9 @@
         'Viet moi bai thanh CAPTION FACEBOOK HOAN CHINH, sach dep, san sang dang ngay (150-350 chu, KHONG co ky hieu Markdown ###, **, |---|, khong de dau "..." lo do).',
         'Fanpage: "' + pg.name + '".',
         'Bat dau tu ngay ' + startDate + ' (+07:00), phan bo deu vao cac khung gio: ' + slots.join(', ') + '.',
+        (pg.default_comment
+          ? 'Trang nay CO dang binh luan dau tien (first_comment) -> hay viet them 1 cau hoi/prompt/goi y ngan gon de tha duoi binh luan.'
+          : 'Trang nay KHONG dung binh luan dau tien -> bat buoc de "first_comment": "".'),
         fileNames.length
           ? ('Danh sach file anh/video CO SAN trong thu muc:\n' + fileNames.map(n => '- ' + n).join('\n') + '\nVoi moi bai, neu co file THUC SU PHU HOP voi noi dung bai thi ghi dung y het ten file vao "matched_file"; neu KHONG co file nao phu hop thi de "matched_file": "". TUYET DOI khong gan bua.')
           : 'Khong co thu muc anh/video nao -> de "matched_file": "".',
