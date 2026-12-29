@@ -302,7 +302,7 @@
   <div class="backdrop" id="ideaBackdrop">
     <div class="modal">
       <h2>✨ Lên ý tưởng tuần mới</h2>
-      <p class="modal-desc">Chọn nhanh nhu cầu → bấm <b>✨ Tạo bài ngay</b> để AI viết ra hiện thẳng vào mục <b>Chờ duyệt</b> trong vài giây (0đ). Hoặc bấm Copy nếu muốn nhờ Antigravity vẽ ảnh kèm theo.</p>
+      <p class="modal-desc">Chọn nhanh nhu cầu → bấm <b>✨ Tạo bài ngay</b> để AI viết ra hiện thẳng vào mục <b>Chờ duyệt</b> trong vài giây (0đ). Hoặc bấm Copy gửi cho chủ kênh (chị Mai) làm kèm ảnh/video.</p>
       <div class="row2">
         <div>
           <label for="iPage">Fanpage</label>
@@ -1763,10 +1763,10 @@
         } else {
           const csvUrl = googleSheetToCsvUrl(gUrl);
           const resp = await fetch(csvUrl);
-          if (!resp.ok) throw new Error('Không đọc trực tiếp được link Google (có thể đang để Riêng tư). Hãy bật "Bất kỳ ai có đường dẫn đều xem được", tải file .csv chọn ở Cách 2, hoặc gửi link vào Antigravity!');
+          if (!resp.ok) throw new Error('Không đọc trực tiếp được link Google (có thể đang để Riêng tư). Hãy bật "Bất kỳ ai có đường dẫn đều xem được", tải file .csv chọn ở Cách 2, hoặc gửi link cho chủ kênh (chị Mai)!');
           rawText = await resp.text();
           if (/<!doctype html|<html/i.test(rawText)) {
-            throw new Error('Link Google đang yêu cầu đăng nhập. Hãy bật quyền xem theo link hoặc tải file .csv chọn ở Cách 2 (hoặc gửi link vào Antigravity mình đọc giúp!).');
+            throw new Error('Link Google đang yêu cầu đăng nhập. Hãy bật quyền xem theo link, tải file .csv chọn ở Cách 2, hoặc gửi link cho chủ kênh (chị Mai)!');
           }
         }
 
