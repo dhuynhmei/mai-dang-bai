@@ -379,7 +379,7 @@
   <div class="backdrop" id="importBackdrop">
     <div class="modal">
       <h2>📂 Lấy bài &amp; ảnh từ file có sẵn</h2>
-      <p class="modal-desc">Chọn <b>Link Google Sheet</b> hoặc <b>file trên máy (.csv / .json / .txt)</b> + chọn thêm <b>thư mục ảnh/video</b> để tự ghép. Bài nào chưa có ảnh/video phù hợp sẽ hiện nút <b>Gửi yêu cầu</b> cho chủ kênh!</p>
+      <p class="modal-desc">Chọn <b>file kế hoạch</b> (.md / .csv / .json / .txt) hoặc <b>link Google Sheet</b> + <b>thư mục ảnh/video</b>. AI sẽ <b>đọc hiểu, lọc bỏ phần thừa, viết lại thành bài hoàn chỉnh &amp; chọn đúng ảnh</b> rồi hiện danh sách cho bạn tích chọn trước khi lưu!</p>
       <div class="row2">
         <div>
           <label for="impPage">Gắn cho Fanpage</label>
@@ -390,6 +390,26 @@
           <input type="text" id="impTime" value="12:00" placeholder="08:30, 12:00, 19:30" />
         </div>
       </div>
+      <div class="row2">
+        <div>
+          <label for="impCount">Số bài muốn chọn lọc</label>
+          <select id="impCount">
+            <option value="3">3 bài</option>
+            <option value="5" selected>5 bài</option>
+            <option value="7">7 bài</option>
+            <option value="10">10 bài</option>
+            <option value="14">14 bài</option>
+          </select>
+        </div>
+        <div>
+          <label for="impStart">Bắt đầu từ ngày</label>
+          <input type="date" id="impStart" />
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600;cursor:pointer">
+        <input type="checkbox" id="impUseAi" checked style="width:auto" />
+        <span>✨ Nhờ AI lọc ý, viết lại thành bài hoàn chỉnh &amp; tự ghép đúng ảnh (0đ)</span>
+      </label>
       <label for="impGoogleUrl">Cách 1 — Link Google Sheet (tùy chọn)</label>
       <input type="text" id="impGoogleUrl" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
       <label for="impPostFile">Cách 2 — Hoặc chọn file danh sách bài trên máy (.csv / .json / .txt / .md)</label>
@@ -397,14 +417,16 @@
       <label for="impMediaFolder">Thư mục ảnh / video trên máy để tự ghép (tùy chọn)</label>
       <input type="file" id="impMediaFolder" webkitdirectory multiple accept="image/*,video/*" />
       <div id="impFolderNote" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
+      <div id="impPreviewList" style="display:none;margin-top:12px;max-height:280px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:8px;background:#faf7f2"></div>
       <div id="impResult" style="margin-top:12px;font-size:13px"></div>
       <div style="margin-top:10px;padding:9px 12px;border-radius:11px;background:#fff7ed;border:1px solid #fed7aa;font-size:12.5px;color:#9a3412">
-        💡 Nếu bài nào <b>chưa có ảnh phù hợp</b> hoặc cần <b>dựng video</b>, bấm <b>📋 Copy yêu cầu</b> rồi gửi qua Zalo/Telegram cho <b>chủ kênh (chị Mai)</b> tạo giúp 0đ (hoặc tự dán link ảnh/Drive ở nút <b>Sửa</b>)!
+        💡 Nếu bài nào <b>chưa có ảnh phù hợp</b> hoặc cần <b>dựng video</b>, sau khi lưu bạn bấm <b>📋 Gửi yêu cầu</b> trên thẻ bài gửi qua Zalo/Telegram cho <b>chủ kênh (chị Mai)</b> tạo giúp 0đ (hoặc tự dán link ảnh/Drive ở nút <b>Sửa</b>)!
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-soft" id="btnImportClose" style="margin-right:auto">Đóng</button>
         <button type="button" class="btn-soft" id="btnImportCopyMissing" style="display:none">📋 Copy yêu cầu</button>
-        <button type="button" class="btn-primary" id="btnImportRun">📥 Lấy bài vào Chờ duyệt</button>
+        <button type="button" class="btn-primary" id="btnImportRun">🔍 Đọc &amp; Chọn bài</button>
+        <button type="button" class="btn-primary" id="btnImportConfirm" style="display:none">✅ Lưu bài đã chọn</button>
       </div>
     </div>
   </div>
@@ -1665,11 +1687,125 @@
     // Import from Existing File / Folder modal
     const importBackdrop = document.getElementById('importBackdrop');
     let lastMissingCopyText = '';
+    let pendingImportCandidates = [];
+    let pendingImportFilesMap = new Map();
+    let pendingImportPg = null;
+
+    function resetImportPreview() {
+      pendingImportCandidates = [];
+      pendingImportFilesMap = new Map();
+      pendingImportPg = null;
+      const pv = document.getElementById('impPreviewList');
+      if (pv) { pv.style.display = 'none'; pv.innerHTML = ''; }
+      document.getElementById('btnImportConfirm').style.display = 'none';
+      document.getElementById('btnImportRun').style.display = 'inline-block';
+      document.getElementById('btnImportRun').textContent = '🔍 Đọc & Chọn bài';
+    }
+
+    function updateImportConfirmLabel() {
+      const boxes = document.querySelectorAll('#impPreviewList input[type="checkbox"]:checked');
+      const btnC = document.getElementById('btnImportConfirm');
+      btnC.textContent = '✅ Lưu ' + boxes.length + ' bài đã chọn';
+      btnC.disabled = boxes.length === 0;
+    }
+
+    function renderImportPreview() {
+      const pv = document.getElementById('impPreviewList');
+      pv.innerHTML = pendingImportCandidates.map((it, idx) => {
+        const mediaBadge = it.matched_file_obj
+          ? ('<span style="color:#065f46;font-weight:600">🖼 ' + escapeHtml(it.matched_file_obj.name) + '</span>')
+          : (it.media_url
+              ? ('<span style="color:#065f46;font-weight:600">🔗 Link media có sẵn</span>')
+              : '<span style="color:#9a3412;font-weight:600">⚠ Chưa có ảnh phù hợp</span>');
+        const snippet = escapeHtml(String(it.message || '').replace(/\n+/g, ' ').slice(0, 115));
+        return '<label style="display:flex;gap:10px;align-items:flex-start;padding:9px;margin:0 0 6px;background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:400">' +
+          '<input type="checkbox" data-imp-idx="' + idx + '" checked style="width:auto;margin-top:4px" />' +
+          '<div style="flex:1;min-width:0">' +
+            '<div style="font-weight:700;font-size:13px;color:var(--text)">' + escapeHtml(it.title || ('Bài ' + (idx + 1))) + '</div>' +
+            '<div style="font-size:12px;color:var(--muted);margin:2px 0">🗓 ' + formatVNDateTime(it.scheduled_time) + ' · ' + mediaBadge + '</div>' +
+            '<div style="font-size:12.5px;color:#4b5563">' + snippet + '...</div>' +
+          '</div></label>';
+      }).join('');
+      pv.style.display = 'block';
+      pv.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener('change', updateImportConfirmLabel));
+      document.getElementById('btnImportRun').style.display = 'none';
+      document.getElementById('btnImportConfirm').style.display = 'inline-block';
+      updateImportConfirmLabel();
+    }
+
+    async function curatePlanWithGemini(rawText, pg, count, startDate, slots, mediaFiles) {
+      const fileNames = mediaFiles.map(f => f.name);
+      const sys = [
+        'Ban la bien tap vien noi dung Facebook chuyen nghiep, tieng Viet tu nhien, am ap, thuc dung.',
+        'Nhiem vu: Doc file ke hoach / ghi chu ben duoi va CHON LOC ra DUNG ' + count + ' y tuong bai dang THAT SU HAY (BO QUA muc luc, ghi chu chien luoc, quy tac, checklist noi bo, tieu de rong, dau "...").',
+        'Viet lai moi bai thanh mot CAPTION FACEBOOK HOAN CHINH, sach dep, san sang dang ngay (khong co ky hieu Markdown nhu ###, **, |---|, khong de dau "..." lo do).',
+        'Fanpage: "' + pg.name + '".',
+        'Bat dau tu ngay ' + startDate + ' (+07:00), phan bo deu vao cac khung gio: ' + slots.join(', ') + '.',
+        fileNames.length
+          ? ('Danh sach file anh/video CO SAN trong thu muc:\n' + fileNames.map(n => '- ' + n).join('\n') + '\nVoi moi bai, neu co file THUC SU PHU HOP voi noi dung bai thi ghi dung y het ten file vao "matched_file"; neu KHONG co file nao phu hop thi de "matched_file": "". TUYET DOI khong gan bua.')
+          : 'Khong co thu muc anh/video nao -> de "matched_file": "".',
+        'Tra ve DUY NHAT mot JSON object dung mau:',
+        '{"posts":[{"title":"...","scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"...","matched_file":""}]}',
+      ].join('\n');
+
+      const userContent = rawText.slice(0, 32000);
+      const res = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(geminiKey),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: sys }] },
+            contents: [{ role: 'user', parts: [{ text: 'Hay chon loc va bien tap ' + count + ' bai dang hoan chinh tu tai lieu sau:\n\n' + userContent }] }],
+            generationConfig: { temperature: 0.7, responseMimeType: 'application/json' },
+          }),
+        }
+      );
+      if (!res.ok) throw new Error('Gemini HTTP ' + res.status + ': ' + (await res.text()).slice(0, 200));
+      const data = await res.json();
+      const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+        data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      const parsed = JSON.parse(raw || '{}');
+      const arr = Array.isArray(parsed.posts) ? parsed.posts : [];
+      if (!arr.length) throw new Error('AI không lọc được bài viết nào từ file này.');
+
+      const stamp = Date.now().toString(36);
+      const baseDay = new Date((startDate || '2026-12-30') + 'T00:00:00+07:00');
+      return arr.slice(0, count).map((it, idx) => {
+        const dayOffset = Math.floor(idx / slots.length);
+        const slot = slots[idx % slots.length];
+        const d = new Date(baseDay.getTime() + dayOffset * 24 * 3600 * 1000);
+        const fallbackIso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + slot + ':00+07:00';
+        const wanted = String(it.matched_file || '').trim().toLowerCase();
+        const fileObj = wanted ? mediaFiles.find(f => f.name.toLowerCase() === wanted || f.name.toLowerCase().includes(wanted)) : null;
+        return {
+          id: 'imp-' + stamp + '-' + (idx + 1),
+          title: String(it.title || '').trim(),
+          message: String(it.message || '').trim(),
+          first_comment: String(it.first_comment || '').trim(),
+          scheduled_time: fallbackIso,
+          media_url: '',
+          matched_file_obj: fileObj || null,
+          page_name: pg.name,
+        };
+      });
+    }
+
     document.getElementById('btnImportFile').onclick = () => {
       refreshPageSelects();
+      resetImportPreview();
       if (activePage !== 'ALL') document.getElementById('impPage').value = activePage;
       const curPg = ALL_PAGES.find(p => p.name === document.getElementById('impPage').value) || PAGES[0];
-      if (curPg) document.getElementById('impTime').value = (curPg.default_times || [curPg.default_time || '12:00']).join(', ');
+      if (curPg) {
+        document.getElementById('impTime').value = (curPg.default_times || [curPg.default_time || '12:00']).join(', ');
+        const info = getPageLatestInfo(curPg.name);
+        if (info.nextDate) document.getElementById('impStart').value = info.nextDate;
+        else {
+          const tm = new Date(Date.now() + 24 * 3600 * 1000);
+          document.getElementById('impStart').value = tm.getFullYear() + '-' + String(tm.getMonth() + 1).padStart(2, '0') + '-' + String(tm.getDate()).padStart(2, '0');
+        }
+      }
+      document.getElementById('impUseAi').checked = !!geminiKey;
       document.getElementById('impResult').innerHTML = '';
       document.getElementById('impFolderNote').textContent = '';
       document.getElementById('btnImportCopyMissing').style.display = 'none';
@@ -1677,7 +1813,11 @@
     };
     document.getElementById('impPage').addEventListener('change', (e) => {
       const curPg = ALL_PAGES.find(p => p.name === e.target.value);
-      if (curPg) document.getElementById('impTime').value = (curPg.default_times || [curPg.default_time || '12:00']).join(', ');
+      if (curPg) {
+        document.getElementById('impTime').value = (curPg.default_times || [curPg.default_time || '12:00']).join(', ');
+        const info = getPageLatestInfo(curPg.name);
+        if (info.nextDate) document.getElementById('impStart').value = info.nextDate;
+      }
     });
     document.getElementById('btnImportClose').onclick = () => importBackdrop.classList.remove('open');
     importBackdrop.onclick = (e) => { if (e.target === importBackdrop) importBackdrop.classList.remove('open'); };
@@ -1921,68 +2061,114 @@
           }
         }
 
+        const maxCount = Number(document.getElementById('impCount').value) || 5;
+        const startDate = document.getElementById('impStart').value || '';
+        const useAi = document.getElementById('impUseAi').checked;
         let rawItems = [];
-        if (fileExt === 'md' || fileExt === 'markdown') {
-          rawItems = parseMarkdownPosts(rawText, pg.name, getSlotAt);
-        } else if (fileExt === 'json' || rawText.trim().startsWith('[') || rawText.trim().startsWith('{')) {
-          const parsed = JSON.parse(rawText);
-          const arr = Array.isArray(parsed) ? parsed : (parsed.posts || []);
-          rawItems = arr.map((x, idx) => ({
-            id: x.id || ('imp-' + Date.now().toString(36) + '-' + (idx + 1)),
-            title: x.title || '',
-            message: x.message || x.caption || x.content || '',
-            first_comment: x.first_comment || '',
-            scheduled_time: parseDateToIso(x.scheduled_time || x.scheduled_at || x.date || '', getSlotAt(idx)),
-            media_url: x.video_url || x.image_url || x.image_path || x.media_url || x.media_file || '',
-            page_name: x.page_name || pg.name,
-          }));
-        } else if (fileExt === 'txt') {
-          const blocks = rawText.split(/\n\s*---\s*\n|\n{2,}/).map(b => b.trim()).filter(Boolean);
-          rawItems = blocks.map((b, idx) => ({
-            id: 'imp-' + Date.now().toString(36) + '-' + (idx + 1),
-            title: b.split(/\r?\n/)[0].slice(0, 70),
-            message: b,
-            first_comment: '',
-            scheduled_time: parseDateToIso('', getSlotAt(idx)),
-            media_url: '',
-            page_name: pg.name,
-          }));
+
+        if (useAi && geminiKey) {
+          btn.textContent = '✨ AI đang đọc & chọn lọc...';
+          resEl.textContent = 'AI đang đọc kế hoạch, bỏ phần thừa, viết lại ' + maxCount + ' bài hoàn chỉnh & dò ' + mediaFiles.length + ' file ảnh/video...';
+          rawItems = await curatePlanWithGemini(rawText, pg, maxCount, startDate, impSlots, mediaFiles);
         } else {
-          const rows = parseCsvRows(rawText);
-          if (rows.length < 2) throw new Error('File CSV chưa có dòng dữ liệu nào.');
-          const headers = rows[0].map(h => normalizeVi(h));
-          const findCol = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
-          const cId = findCol(['ma bai', 'id']);
-          const cPage = findCol(['fanpage', 'trang', 'page']);
-          const cTitle = findCol(['chu de', 'tieu de', 'title', 'topic']);
-          const cMsg = findCol(['noi dung', 'content', 'caption', 'message']);
-          const cCmt = findCol(['binh luan', 'prompt', 'comment']);
-          const cDate = findCol(['ngay gio', 'ngay', 'date', 'time', 'scheduled']);
-          const cMedia = findCol(['link anh', 'media', 'hinh', 'anh', 'video', 'image']);
-          rawItems = rows.slice(1).map((r, idx) => {
-            const titleVal = cTitle >= 0 ? String(r[cTitle] || '').trim() : '';
-            const msgVal = cMsg >= 0 ? String(r[cMsg] || '').trim() : '';
-            const combined = msgVal || titleVal;
-            if (!combined) return null;
-            return {
-              id: (cId >= 0 && String(r[cId] || '').trim()) || ('imp-' + Date.now().toString(36) + '-' + (idx + 1)),
-              title: titleVal,
-              message: combined,
-              first_comment: cCmt >= 0 ? String(r[cCmt] || '').trim() : '',
-              scheduled_time: parseDateToIso(cDate >= 0 ? r[cDate] : '', getSlotAt(idx)),
-              media_url: cMedia >= 0 ? String(r[cMedia] || '').trim() : '',
-              page_name: (cPage >= 0 && String(r[cPage] || '').trim()) || pg.name,
-            };
-          }).filter(Boolean);
+          if (fileExt === 'md' || fileExt === 'markdown') {
+            rawItems = parseMarkdownPosts(rawText, pg.name, getSlotAt);
+          } else if (fileExt === 'json' || rawText.trim().startsWith('[') || rawText.trim().startsWith('{')) {
+            const parsed = JSON.parse(rawText);
+            const arr = Array.isArray(parsed) ? parsed : (parsed.posts || []);
+            rawItems = arr.map((x, idx) => ({
+              id: x.id || ('imp-' + Date.now().toString(36) + '-' + (idx + 1)),
+              title: x.title || '',
+              message: x.message || x.caption || x.content || '',
+              first_comment: x.first_comment || '',
+              scheduled_time: parseDateToIso(x.scheduled_time || x.scheduled_at || x.date || '', getSlotAt(idx)),
+              media_url: x.video_url || x.image_url || x.image_path || x.media_url || x.media_file || '',
+              page_name: x.page_name || pg.name,
+            }));
+          } else if (fileExt === 'txt') {
+            const blocks = rawText.split(/\n\s*---\s*\n|\n{2,}/).map(b => b.trim()).filter(Boolean);
+            rawItems = blocks.map((b, idx) => ({
+              id: 'imp-' + Date.now().toString(36) + '-' + (idx + 1),
+              title: b.split(/\r?\n/)[0].slice(0, 70),
+              message: b,
+              first_comment: '',
+              scheduled_time: parseDateToIso('', getSlotAt(idx)),
+              media_url: '',
+              page_name: pg.name,
+            }));
+          } else {
+            const rows = parseCsvRows(rawText);
+            if (rows.length < 2) throw new Error('File CSV chưa có dòng dữ liệu nào.');
+            const headers = rows[0].map(h => normalizeVi(h));
+            const findCol = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
+            const cId = findCol(['ma bai', 'id']);
+            const cPage = findCol(['fanpage', 'trang', 'page']);
+            const cTitle = findCol(['chu de', 'tieu de', 'title', 'topic']);
+            const cMsg = findCol(['noi dung', 'content', 'caption', 'message']);
+            const cCmt = findCol(['binh luan', 'prompt', 'comment']);
+            const cDate = findCol(['ngay gio', 'ngay', 'date', 'time', 'scheduled']);
+            const cMedia = findCol(['link anh', 'media', 'hinh', 'anh', 'video', 'image']);
+            rawItems = rows.slice(1).map((r, idx) => {
+              const titleVal = cTitle >= 0 ? String(r[cTitle] || '').trim() : '';
+              const msgVal = cMsg >= 0 ? String(r[cMsg] || '').trim() : '';
+              const combined = msgVal || titleVal;
+              if (!combined) return null;
+              return {
+                id: (cId >= 0 && String(r[cId] || '').trim()) || ('imp-' + Date.now().toString(36) + '-' + (idx + 1)),
+                title: titleVal,
+                message: combined,
+                first_comment: cCmt >= 0 ? String(r[cCmt] || '').trim() : '',
+                scheduled_time: parseDateToIso(cDate >= 0 ? r[cDate] : '', getSlotAt(idx)),
+                media_url: cMedia >= 0 ? String(r[cMedia] || '').trim() : '',
+                page_name: (cPage >= 0 && String(r[cPage] || '').trim()) || pg.name,
+              };
+            }).filter(Boolean);
+          }
+          // Gioi han so bai toi da + ghep file anh theo ten
+          rawItems = rawItems.slice(0, maxCount).map(it => ({
+            ...it,
+            matched_file_obj: (!it.media_url) ? matchMediaFromFolder(it, mediaFiles) : null,
+          }));
         }
 
         if (!rawItems.length) throw new Error('Không tìm thấy bài viết hợp lệ trong file.');
 
+        pendingImportCandidates = rawItems;
+        pendingImportPg = pg;
+        resEl.innerHTML = '<div style="padding:9px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46">' +
+          '✅ Đã lọc được <b>' + rawItems.length + ' bài</b>' + (useAi && geminiKey ? ' (đã biên tập hoàn chỉnh bằng AI)' : '') +
+          ' — bỏ tích bài nào không ưng rồi bấm <b>Lưu bài đã chọn</b> bên dưới!</div>';
+        renderImportPreview();
+      } catch (err) {
+        const emsg = String(err && err.message || err);
+        resEl.innerHTML = '<div style="padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">⚠ ' + escapeHtml(emsg) + '</div>';
+        resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        toast('⚠ ' + emsg.slice(0, 120), { duration: 5500 });
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 Đọc & Chọn bài';
+      }
+    };
+
+    document.getElementById('btnImportConfirm').onclick = async () => {
+      const btnC = document.getElementById('btnImportConfirm');
+      const resEl = document.getElementById('impResult');
+      const selectedIdxs = Array.from(document.querySelectorAll('#impPreviewList input[type="checkbox"]:checked'))
+        .map(cb => Number(cb.dataset.impIdx))
+        .filter(n => !isNaN(n) && pendingImportCandidates[n]);
+      if (!selectedIdxs.length) return;
+
+      const pg = pendingImportPg || PAGES[0];
+      btnC.disabled = true;
+      btnC.textContent = '⏳ Đang lưu...';
+      try {
         let matchedCount = 0;
         const missingList = [];
         const createdPosts = [];
 
-        for (const it of rawItems) {
+        for (let k = 0; k < selectedIdxs.length; k++) {
+          const it = pendingImportCandidates[selectedIdxs[k]];
+          btnC.textContent = '⏳ Đang lưu ' + (k + 1) + '/' + selectedIdxs.length + '...';
           const itemPg = ALL_PAGES.find(x => x.name.toLowerCase() === String(it.page_name || '').toLowerCase()) || pg;
           let mediaType = 'text';
           let mediaPreview = '';
@@ -1996,32 +2182,30 @@
             mediaBackup = it.media_url;
             mediaPreview = isVid ? it.media_url : driveImageThumb(it.media_url);
             matchedCount++;
-          } else {
-            const hit = matchMediaFromFolder(it, mediaFiles);
-            if (hit) {
-              const isVid = /^video\//.test(hit.type) || /\.(mp4|mov|webm)$/i.test(hit.name);
-              if (isVid) {
-                mediaType = 'video';
-                mediaNote = 'video_needed';
-                missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'video (' + hit.name + ')' });
-              } else {
-                const dataUrl = await fileToDataUrl(hit);
-                const ext = (hit.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
-                mediaType = 'image';
-                mediaPreview = dataUrl;
-                matchedCount++;
-                if (ghToken) {
-                  const ghPath = 'generated_images/' + it.id + '.' + ext;
-                  const b64 = dataUrl.split(',')[1] || '';
-                  const okUp = await ghUploadImageFile(ghPath, b64, 'Upload matched image for ' + it.id);
-                  if (okUp) localFile = ghPath;
-                }
-              }
+          } else if (it.matched_file_obj) {
+            const hit = it.matched_file_obj;
+            const isVid = /^video\//.test(hit.type) || /\.(mp4|mov|webm)$/i.test(hit.name);
+            if (isVid) {
+              mediaType = 'video';
+              mediaNote = 'video_needed';
+              missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'video (' + hit.name + ')' });
             } else {
-              mediaType = 'text';
-              mediaNote = 'missing_image';
-              missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'ảnh' });
+              const dataUrl = await fileToDataUrl(hit);
+              const ext = (hit.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
+              mediaType = 'image';
+              mediaPreview = dataUrl;
+              matchedCount++;
+              if (ghToken) {
+                const ghPath = 'generated_images/' + it.id + '.' + ext;
+                const b64 = dataUrl.split(',')[1] || '';
+                const okUp = await ghUploadImageFile(ghPath, b64, 'Upload matched image for ' + it.id);
+                if (okUp) localFile = ghPath;
+              }
             }
+          } else {
+            mediaType = 'text';
+            mediaNote = 'missing_image';
+            missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'ảnh' });
           }
 
           createdPosts.push({
@@ -2036,7 +2220,7 @@
             media_note: mediaNote,
             message: it.message,
             first_comment: it.first_comment || '',
-            scheduled_time: it.scheduled_time || parseDateToIso('', defTime),
+            scheduled_time: it.scheduled_time,
             status: 'pending',
           });
         }
@@ -2050,36 +2234,23 @@
           await ghMutatePosts(arr => {
             const existIds = new Set(arr.map(x => x.id));
             createdPosts.forEach(p => { if (!existIds.has(p.id)) arr.push(toGhPostObject(p)); });
-          }, 'Import ' + createdPosts.length + ' draft(s) from existing file').catch(() => {});
+          }, 'Import ' + createdPosts.length + ' curated draft(s)').catch(() => {});
         }
-
-        let summary = '<div style="padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46">';
-        summary += '✅ Đã nhập <b>' + createdPosts.length + ' bài</b> vào mục <b>Chờ duyệt</b> (đã ghép ảnh/link: <b>' + matchedCount + '</b> bài).</div>';
-        if (missingList.length) {
-          summary += '<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412">';
-          summary += '⚠ <b>' + missingList.length + ' bài chưa có ảnh phù hợp / cần làm video</b> — bấm <b>Copy yêu cầu</b> gửi qua Zalo/Telegram cho chủ kênh (chị Mai) tạo giúp 0đ:<br>' +
-            missingList.slice(0, 6).map(m => '• ' + escapeHtml(m.id) + ' (' + escapeHtml(m.kind) + '): ' + escapeHtml(m.title.slice(0, 50))).join('<br>') +
-            (missingList.length > 6 ? '<br>…và ' + (missingList.length - 6) + ' bài nữa.' : '') + '</div>';
-          lastMissingCopyText = 'Chị ơi, nhờ tạo giúp em ảnh/video cho các bài chưa có media trên app nhé:\n' +
-            missingList.map(m => '- ' + m.id + ' (' + m.kind + '): ' + m.title.slice(0, 80)).join('\n');
-          copyBtn.style.display = 'inline-block';
-        }
-        resEl.innerHTML = summary;
+        resetImportPreview();
         importBackdrop.classList.remove('open');
         toast(
           missingList.length
-            ? ('✅ Đã nhập ' + createdPosts.length + ' bài (' + missingList.length + ' bài thiếu ảnh/video — bấm Gửi yêu cầu trên từng thẻ)')
-            : ('✅ Đã nhập ' + createdPosts.length + ' bài vào Chờ duyệt!'),
+            ? ('✅ Đã lưu ' + createdPosts.length + ' bài (' + matchedCount + ' có ảnh, ' + missingList.length + ' bài thiếu ảnh/video)')
+            : ('✅ Đã lưu ' + createdPosts.length + ' bài hoàn chỉnh kèm ảnh vào Chờ duyệt!'),
           { duration: 5000 }
         );
       } catch (err) {
         const emsg = String(err && err.message || err);
         resEl.innerHTML = '<div style="padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">⚠ ' + escapeHtml(emsg) + '</div>';
-        resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         toast('⚠ ' + emsg.slice(0, 120), { duration: 5500 });
       } finally {
-        btn.disabled = false;
-        btn.textContent = '📥 Lấy bài vào Chờ duyệt';
+        btnC.disabled = false;
+        updateImportConfirmLabel();
       }
     };
 
