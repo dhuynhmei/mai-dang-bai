@@ -226,6 +226,8 @@
       <div class="header-actions">
         <button class="btn-soft" id="btnRefresh" style="display:none" title="Tải lại bài mới nhất từ GitHub &amp; Telegram">↻ Làm mới</button>
         <button class="btn-primary" id="btnRunSchedule" style="display:none" title="Đẩy bài Đã duyệt lên Facebook ngay">📅 Lên lịch ngay</button>
+        <button class="btn-soft" id="btnImportFile">📂 File có sẵn</button>
+        <button class="btn-soft" id="btnAddPage">＋ Thêm trang</button>
         <button class="btn-soft" id="btnGithub">⚙ Kết nối GitHub</button>
         <button class="btn-idea" id="btnIdea">✨ Lên ý tưởng tuần mới</button>
         <button class="btn-soft" id="btnNew">＋ Soạn bài</button>
@@ -338,11 +340,73 @@
         <option value="Không cần bình luận Prompt">Không — chỉ đăng bài chính</option>
       </select>
       <div class="idea-preview" id="ideaPreview"></div>
+      <div style="margin-top:10px;padding:9px 12px;border-radius:11px;background:#fff7ed;border:1px solid #fed7aa;font-size:12.5px;color:#9a3412">
+        💡 <b>Lưu ý:</b> Phần <b>viết chữ + Prompt</b> chạy ngay tại đây (0đ). Chỗ <b>vẽ ảnh AI đẹp hoặc làm video</b> không làm miễn phí trên web được → tạo bài xong bạn vào <b>Antigravity</b> nhắn mình làm 0đ gắn vào nhé!
+      </div>
       <div id="ideaGenStatus" style="margin-top:10px;font-size:13px;color:var(--primary);font-weight:600"></div>
       <div class="modal-footer">
         <button type="button" class="btn-soft" id="btnIdeaClose" style="margin-right:auto">Đóng</button>
         <button type="button" class="btn-soft" id="btnIdeaCopy">📋 Copy</button>
         <button type="button" class="btn-primary" id="btnIdeaGenerate">✨ Tạo bài ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Page Modal -->
+  <div class="backdrop" id="pageBackdrop">
+    <div class="modal">
+      <h2>＋ Thêm Fanpage mới</h2>
+      <p class="modal-desc">Thêm 1 trang mới vào bảng duyệt (tự lưu chung lên GitHub <code>pages.json</code> nếu đã kết nối để điện thoại &amp; team cùng thấy).</p>
+      <label for="pName">Tên Fanpage</label>
+      <input type="text" id="pName" placeholder="Ví dụ: Shop Hoa Mai" />
+      <div class="row2">
+        <div>
+          <label for="pAssetId">Page ID Facebook (tùy chọn)</label>
+          <input type="text" id="pAssetId" placeholder="Để trống nếu chưa nhớ" />
+        </div>
+        <div>
+          <label for="pDefaultTime">Giờ đăng quen thuộc</label>
+          <input type="time" id="pDefaultTime" value="12:00" />
+        </div>
+      </div>
+      <div id="pStatus" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-soft" id="btnPageClose">Đóng</button>
+        <button type="button" class="btn-primary" id="btnPageSave">＋ Thêm trang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import from Existing File / Folder Modal -->
+  <div class="backdrop" id="importBackdrop">
+    <div class="modal">
+      <h2>📂 Lấy bài &amp; ảnh từ file có sẵn</h2>
+      <p class="modal-desc">Chọn <b>Link Google Sheet</b> hoặc <b>file trên máy (.csv / .json / .txt)</b> + chọn thêm <b>thư mục ảnh/video</b> để tự ghép. Bài nào chưa có ảnh/video phù hợp sẽ ghi rõ để bạn vào <b>Antigravity</b> tạo 0đ!</p>
+      <div class="row2">
+        <div>
+          <label for="impPage">Gắn cho Fanpage</label>
+          <select id="impPage"></select>
+        </div>
+        <div>
+          <label for="impTime">Giờ đăng mặc định</label>
+          <input type="time" id="impTime" value="12:00" />
+        </div>
+      </div>
+      <label for="impGoogleUrl">Cách 1 — Link Google Sheet (tùy chọn)</label>
+      <input type="text" id="impGoogleUrl" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
+      <label for="impPostFile">Cách 2 — Hoặc chọn file danh sách bài trên máy (.csv / .json / .txt)</label>
+      <input type="file" id="impPostFile" accept=".csv,.json,.txt" />
+      <label for="impMediaFolder">Thư mục ảnh / video trên máy để tự ghép (tùy chọn)</label>
+      <input type="file" id="impMediaFolder" webkitdirectory multiple accept="image/*,video/*" />
+      <div id="impFolderNote" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
+      <div id="impResult" style="margin-top:12px;font-size:13px"></div>
+      <div style="margin-top:10px;padding:9px 12px;border-radius:11px;background:#fff7ed;border:1px solid #fed7aa;font-size:12.5px;color:#9a3412">
+        💡 Nếu bài nào <b>chưa có ảnh phù hợp</b> hoặc cần <b>dựng video</b>, bấm <b>Copy lệnh</b> rồi vào <b>Antigravity</b> dán cho mình làm 0đ nhé!
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-soft" id="btnImportClose" style="margin-right:auto">Đóng</button>
+        <button type="button" class="btn-soft" id="btnImportCopyMissing" style="display:none">📋 Copy lệnh tạo ảnh</button>
+        <button type="button" class="btn-primary" id="btnImportRun">📥 Lấy bài vào Chờ duyệt</button>
       </div>
     </div>
   </div>
@@ -368,13 +432,65 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const ALL_PAGES = [
-      { name: 'Cộng Đồng KindTech', asset_id: '532726473260140', slug: 'kindtech' },
-      { name: 'Huỳnh Mai AI', asset_id: '102861014910461', slug: 'huynhmai' },
+    const BASE_PAGES = [
+      { name: 'Cộng Đồng KindTech', asset_id: '532726473260140', slug: 'kindtech', default_time: '12:00' },
+      { name: 'Huỳnh Mai AI', asset_id: '102861014910461', slug: 'huynhmai', default_time: '08:30' },
     ];
+    const PAGES_STORAGE_KEY = 'quan_ly_dang_bai_custom_pages';
+    function slugifyPage(name) {
+      return String(name || '')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || ('page-' + Date.now());
+    }
+    function loadCustomPages() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(PAGES_STORAGE_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { return []; }
+    }
+    function saveCustomPages(arr) {
+      try { localStorage.setItem(PAGES_STORAGE_KEY, JSON.stringify(arr || [])); } catch (e) {}
+    }
+    function mergeAllPages(customList) {
+      const seen = new Set();
+      const out = [];
+      for (const p of [...BASE_PAGES, ...(customList || [])]) {
+        if (!p || !p.name) continue;
+        const key = String(p.name).trim().toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+          name: String(p.name).trim(),
+          asset_id: String(p.asset_id || '').trim(),
+          slug: p.slug || slugifyPage(p.name),
+          default_time: p.default_time || '12:00',
+        });
+      }
+      return out;
+    }
+    let customPages = loadCustomPages();
+    let ALL_PAGES = mergeAllPages(customPages);
     const _pageParam = (new URLSearchParams(window.location.search).get('page') || '').trim().toLowerCase();
-    const LOCKED_PAGE = ALL_PAGES.find(p => p.slug === _pageParam || p.asset_id === _pageParam) || null;
-    const PAGES = LOCKED_PAGE ? [LOCKED_PAGE] : ALL_PAGES;
+    let LOCKED_PAGE = _pageParam ? (ALL_PAGES.find(p => p.slug === _pageParam || p.asset_id === _pageParam) || null) : null;
+    let PAGES = LOCKED_PAGE ? [LOCKED_PAGE] : ALL_PAGES;
+    function refreshPageSelects() {
+      ALL_PAGES = mergeAllPages(customPages);
+      LOCKED_PAGE = _pageParam ? (ALL_PAGES.find(p => p.slug === _pageParam || p.asset_id === _pageParam) || null) : null;
+      PAGES = LOCKED_PAGE ? [LOCKED_PAGE] : ALL_PAGES;
+      ['fPage', 'iPage', 'impPage'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = PAGES.map(p => '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>').join('');
+        if (prev && PAGES.some(p => p.name === prev)) sel.value = prev;
+      });
+      const btnAdd = document.getElementById('btnAddPage');
+      if (btnAdd) btnAdd.style.display = LOCKED_PAGE ? 'none' : 'inline-block';
+      if (LOCKED_PAGE) document.title = LOCKED_PAGE.name + ' — Duyệt Bài Nhanh';
+    }
     const GH_REPO = 'dhuynhmei/fb-yt-auto-poster';
     const GH_BRANCH = 'main';
     const GH_WORKFLOW = 'auto-post.yml';
@@ -589,12 +705,64 @@
         image_path: p.media_type === 'image' && !isHttp ? cleanMedia : '',
         video_url: p.media_type === 'video' ? cleanMedia : '',
         status: uiStatusToGh(p.status),
+        ...(p.media_note ? { media_note: p.media_note } : {}),
       };
     }
+    async function ghFetchPagesFile() {
+      if (!ghToken) return null;
+      try {
+        const res = await fetch(
+          'https://api.github.com/repos/' + GH_REPO + '/contents/pages.json?ref=' + encodeURIComponent(GH_BRANCH) + '&t=' + Date.now(),
+          { headers: ghHeaders(), cache: 'no-store' }
+        );
+        if (!res.ok) return null;
+        const data = await res.json();
+        return { arr: JSON.parse(b64DecodeUtf8(data.content)), sha: data.sha };
+      } catch (e) { return null; }
+    }
+    async function ghSavePagesFile(arr) {
+      if (!ghToken) return;
+      const existing = await ghFetchPagesFile();
+      const body = {
+        message: 'Update custom pages list via app',
+        content: b64EncodeUtf8(JSON.stringify(arr, null, 2) + '\n'),
+        branch: GH_BRANCH,
+      };
+      if (existing && existing.sha) body.sha = existing.sha;
+      await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/pages.json', {
+        method: 'PUT',
+        headers: ghHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(body),
+      });
+    }
+    async function ghUploadImageFile(relPath, base64Data, commitMsg) {
+      if (!ghToken || !relPath || !base64Data) return false;
+      const url = 'https://api.github.com/repos/' + GH_REPO + '/contents/' + relPath.split('/').map(encodeURIComponent).join('/');
+      let sha = '';
+      try {
+        const cur = await fetch(url + '?ref=' + encodeURIComponent(GH_BRANCH) + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' });
+        if (cur.ok) sha = (await cur.json()).sha || '';
+      } catch (e) {}
+      const body = { message: commitMsg || ('Upload image ' + relPath), content: base64Data, branch: GH_BRANCH };
+      if (sha) body.sha = sha;
+      const putRes = await fetch(url, {
+        method: 'PUT',
+        headers: ghHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(body),
+      });
+      return putRes.ok;
+    }
+
     async function syncFromGitHub(showToast) {
       if (!ghToken) return false;
       updateSyncUI('busy');
       try {
+        const remotePages = await ghFetchPagesFile();
+        if (remotePages && Array.isArray(remotePages.arr)) {
+          customPages = remotePages.arr;
+          saveCustomPages(customPages);
+          refreshPageSelects();
+        }
         const { arr } = await ghFetchPostsRaw();
         const mapped = [];
         for (const r of arr) {
@@ -620,6 +788,7 @@
             first_comment: r.first_comment || '',
             scheduled_time: r.scheduled_time || '',
             status: ghStatusToUi(r.status),
+            media_note: r.media_note || '',
           });
         }
         posts = mapped;
@@ -847,6 +1016,14 @@
           }
         } else if (p.media_type === 'image' && p.media_preview) {
           mediaHtml = '<div class="media-box"><img src="' + escapeHtml(p.media_preview) + '" alt="Ảnh bài viết" loading="lazy" /></div>';
+        } else if (p.status === 'pending' && (p.media_note === 'missing_image' || !p.media_preview)) {
+          const hintLabel = p.media_note === 'video_needed'
+            ? '🎬 Chưa có video hoàn chỉnh — vào Antigravity để làm/gắn video'
+            : '⚠ Chưa có ảnh phù hợp — vào Antigravity để tạo ảnh 0đ';
+          mediaHtml = '<div style="margin:0 16px 6px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1px dashed #fdba74;font-size:12.5px;color:#9a3412;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+            '<span>' + hintLabel + '</span>' +
+            '<button type="button" class="btn-soft" style="padding:5px 10px;font-size:12px" data-act="copy_img_req" data-id="' + escapeHtml(p.id) + '">📋 Copy lệnh</button>' +
+          '</div>';
         }
 
         const promptHtml = p.first_comment
@@ -966,6 +1143,15 @@
       }
       else if (act === 'more') { expandedIds.has(id) ? expandedIds.delete(id) : expandedIds.add(id); renderGrid(); }
       else if (act === 'play') { loadedVideos.add(id); renderGrid(); }
+      else if (act === 'copy_img_req') {
+        const titleLine = String(item.message || '').split(/\r?\n/).find(x => x.trim()) || item.id;
+        const req = 'Tạo ảnh 1:1 phù hợp (0đ) cho bài "' + item.id + '" (' + titleLine.slice(0, 80) + ') của trang ' + item.page_name + ' trên GitHub và gắn vào mục Chờ duyệt giúp tôi.';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(req).then(() => toast('Đã copy! Vào Antigravity dán gửi mình làm ảnh 0đ nhé ✨')).catch(() => toast(req, { duration: 6000 }));
+        } else {
+          toast('Vào Antigravity nhắn tạo ảnh cho bài ' + item.id, { duration: 5000 });
+        }
+      }
     });
 
     function render() { renderPages(); renderTabs(); renderGrid(); }
@@ -1305,15 +1491,346 @@
     document.getElementById('btnRefresh').onclick = () => syncFromGitHub(true);
     document.getElementById('btnRunSchedule').onclick = ghTriggerSchedule;
 
-    // Lock page dropdowns when opened via ?page=kindtech or ?page=huynhmai
-    if (LOCKED_PAGE) {
-      ['fPage', 'iPage'].forEach(selId => {
-        const sel = document.getElementById(selId);
-        if (sel) sel.innerHTML = '<option value="' + escapeHtml(LOCKED_PAGE.name) + '">' + escapeHtml(LOCKED_PAGE.name) + '</option>';
-      });
-      document.title = LOCKED_PAGE.name + ' — Duyệt Bài Nhanh';
+    // Add New Page modal
+    const pageBackdrop = document.getElementById('pageBackdrop');
+    document.getElementById('btnAddPage').onclick = () => {
+      document.getElementById('pName').value = '';
+      document.getElementById('pAssetId').value = '';
+      document.getElementById('pDefaultTime').value = '12:00';
+      document.getElementById('pStatus').textContent = '';
+      pageBackdrop.classList.add('open');
+    };
+    document.getElementById('btnPageClose').onclick = () => pageBackdrop.classList.remove('open');
+    pageBackdrop.onclick = (e) => { if (e.target === pageBackdrop) pageBackdrop.classList.remove('open'); };
+    document.getElementById('btnPageSave').onclick = async () => {
+      const name = document.getElementById('pName').value.trim();
+      const assetId = document.getElementById('pAssetId').value.trim();
+      const defTime = document.getElementById('pDefaultTime').value || '12:00';
+      const st = document.getElementById('pStatus');
+      if (!name) { st.textContent = 'Vui lòng nhập Tên Fanpage.'; return; }
+      if (ALL_PAGES.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+        st.textContent = 'Trang này đã có sẵn trong danh sách rồi.'; return;
+      }
+      const slug = slugifyPage(name);
+      const entry = { name, asset_id: assetId, slug, default_time: defTime };
+      customPages.push(entry);
+      saveCustomPages(customPages);
+      refreshPageSelects();
+      activePage = name;
+      render();
+      if (ghToken) {
+        st.textContent = 'Đang lưu trang mới lên GitHub...';
+        try { await ghSavePagesFile(customPages); } catch (e) {}
+      }
+      pageBackdrop.classList.remove('open');
+      toast('Đã thêm trang "' + name + '"! Link riêng: ?page=' + slug, { duration: 5000 });
+    };
+
+    // Import from Existing File / Folder modal
+    const importBackdrop = document.getElementById('importBackdrop');
+    let lastMissingCopyText = '';
+    document.getElementById('btnImportFile').onclick = () => {
+      refreshPageSelects();
+      if (activePage !== 'ALL') document.getElementById('impPage').value = activePage;
+      document.getElementById('impResult').innerHTML = '';
+      document.getElementById('impFolderNote').textContent = '';
+      document.getElementById('btnImportCopyMissing').style.display = 'none';
+      importBackdrop.classList.add('open');
+    };
+    document.getElementById('btnImportClose').onclick = () => importBackdrop.classList.remove('open');
+    importBackdrop.onclick = (e) => { if (e.target === importBackdrop) importBackdrop.classList.remove('open'); };
+    document.getElementById('impMediaFolder').onchange = (e) => {
+      const files = Array.from(e.target.files || []);
+      const imgs = files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name)).length;
+      const vids = files.filter(f => /^video\//.test(f.type) || /\.(mp4|mov|webm)$/i.test(f.name)).length;
+      document.getElementById('impFolderNote').textContent = files.length
+        ? ('Đã chọn ' + imgs + ' ảnh & ' + vids + ' video trong thư mục để tự ghép.')
+        : '';
+    };
+    document.getElementById('btnImportCopyMissing').onclick = async () => {
+      if (!lastMissingCopyText) return;
+      try {
+        await navigator.clipboard.writeText(lastMissingCopyText);
+        toast('Đã copy! Vào Antigravity dán gửi mình tạo ảnh/video 0đ nhé ✨');
+      } catch (e) {
+        toast('Hãy vào Antigravity nhắn mình tạo ảnh cho các bài còn thiếu nhé.', { duration: 5000 });
+      }
+    };
+
+    function parseCsvRows(text) {
+      const clean = String(text || '').replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [], cell = '', inQuotes = false;
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cell += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cell += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') { row.push(cell); cell = ''; }
+          else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
+          else cell += ch;
+        }
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter(r => r.some(c => String(c || '').trim() !== ''));
     }
 
+    function normalizeVi(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    function parseDateToIso(rawDate, defTime) {
+      const s = String(rawDate || '').trim();
+      if (!s) {
+        const d = new Date(Date.now() + 24 * 3600 * 1000);
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + defTime + ':00+07:00';
+      }
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return s.length === 16 ? s + ':00+07:00' : s;
+      const mIso = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (mIso) return mIso[1] + '-' + String(mIso[2]).padStart(2, '0') + '-' + String(mIso[3]).padStart(2, '0') + 'T' + defTime + ':00+07:00';
+      const mVn = s.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/);
+      if (mVn) {
+        const day = Number(mVn[1]);
+        const mon = Number(mVn[2]);
+        const yr = mVn[3] ? Number(mVn[3]) : (mon <= 2 && new Date().getMonth() >= 10 ? new Date().getFullYear() + 1 : new Date().getFullYear());
+        return yr + '-' + String(mon).padStart(2, '0') + '-' + String(day).padStart(2, '0') + 'T' + defTime + ':00+07:00';
+      }
+      return '';
+    }
+
+    function googleSheetToCsvUrl(url) {
+      const m = String(url || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+      if (!m) return url;
+      const gidMatch = String(url || '').match(/[?&#]gid=(\d+)/);
+      return 'https://docs.google.com/spreadsheets/d/' + m[1] + '/export?format=csv' + (gidMatch ? ('&gid=' + gidMatch[1]) : '');
+    }
+
+    function matchMediaFromFolder(postObj, folderFiles) {
+      if (!folderFiles || !folderFiles.length) return null;
+      const hay = normalizeVi([postObj.id, postObj.title, postObj.message].join(' '));
+      const tokens = hay.split(' ').filter(w => w.length >= 3);
+      const dayMatch = String(postObj.scheduled_time || '').match(/^\d{4}-(\d{2})-(\d{2})/);
+      const dd = dayMatch ? dayMatch[2] : '';
+      const mm = dayMatch ? dayMatch[1] : '';
+      let best = null, bestScore = 0;
+      for (const f of folderFiles) {
+        const fname = normalizeVi(f.name.replace(/\.[^.]+$/, ''));
+        let score = 0;
+        if (postObj.id && fname.includes(normalizeVi(postObj.id))) score += 100;
+        if (dd && mm && (fname.includes(dd + ' ' + mm) || fname.includes(dd + mm))) score += 20;
+        for (const t of tokens) {
+          if (fname.includes(t)) score += 3;
+        }
+        if (score > bestScore) { bestScore = score; best = f; }
+      }
+      return bestScore >= 6 ? best : null;
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ''));
+        fr.onerror = () => reject(new Error('Không đọc được file ' + file.name));
+        fr.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('btnImportRun').onclick = async () => {
+      const resEl = document.getElementById('impResult');
+      const btn = document.getElementById('btnImportRun');
+      const copyBtn = document.getElementById('btnImportCopyMissing');
+      const pgName = document.getElementById('impPage').value || PAGES[0].name;
+      const pg = ALL_PAGES.find(p => p.name === pgName) || PAGES[0];
+      const defTime = document.getElementById('impTime').value || pg.default_time || '12:00';
+      const gUrl = document.getElementById('impGoogleUrl').value.trim();
+      const postFile = document.getElementById('impPostFile').files && document.getElementById('impPostFile').files[0];
+      const mediaFiles = Array.from(document.getElementById('impMediaFolder').files || [])
+        .filter(f => /^(image|video)\//.test(f.type) || /\.(jpe?g|png|webp|mp4|mov|webm)$/i.test(f.name));
+
+      if (!gUrl && !postFile) {
+        resEl.innerHTML = '<span style="color:#b91c1c">Vui lòng dán link Google Sheet HOẶC chọn file (.csv / .json / .txt) trên máy.</span>';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang đọc file...';
+      resEl.textContent = 'Đang lấy danh sách bài và dò ảnh/video phù hợp...';
+      copyBtn.style.display = 'none';
+      lastMissingCopyText = '';
+
+      try {
+        let rawText = '';
+        let fileExt = 'csv';
+        if (postFile) {
+          rawText = await postFile.text();
+          fileExt = (postFile.name.split('.').pop() || 'csv').toLowerCase();
+        } else {
+          const csvUrl = googleSheetToCsvUrl(gUrl);
+          const resp = await fetch(csvUrl);
+          if (!resp.ok) throw new Error('Không đọc trực tiếp được link Google (có thể đang để Riêng tư). Hãy bật "Bất kỳ ai có đường dẫn đều xem được", tải file .csv chọn ở Cách 2, hoặc gửi link vào Antigravity!');
+          rawText = await resp.text();
+          if (/<!doctype html|<html/i.test(rawText)) {
+            throw new Error('Link Google đang yêu cầu đăng nhập. Hãy bật quyền xem theo link hoặc tải file .csv chọn ở Cách 2 (hoặc gửi link vào Antigravity mình đọc giúp!).');
+          }
+        }
+
+        let rawItems = [];
+        if (fileExt === 'json' || rawText.trim().startsWith('[') || rawText.trim().startsWith('{')) {
+          const parsed = JSON.parse(rawText);
+          const arr = Array.isArray(parsed) ? parsed : (parsed.posts || []);
+          rawItems = arr.map((x, idx) => ({
+            id: x.id || ('imp-' + Date.now().toString(36) + '-' + (idx + 1)),
+            title: x.title || '',
+            message: x.message || x.caption || x.content || '',
+            first_comment: x.first_comment || '',
+            scheduled_time: parseDateToIso(x.scheduled_time || x.scheduled_at || x.date || '', defTime),
+            media_url: x.video_url || x.image_url || x.image_path || x.media_url || x.media_file || '',
+            page_name: x.page_name || pg.name,
+          }));
+        } else if (fileExt === 'txt') {
+          const blocks = rawText.split(/\n\s*---\s*\n|\n{2,}/).map(b => b.trim()).filter(Boolean);
+          rawItems = blocks.map((b, idx) => ({
+            id: 'imp-' + Date.now().toString(36) + '-' + (idx + 1),
+            title: b.split(/\r?\n/)[0].slice(0, 70),
+            message: b,
+            first_comment: '',
+            scheduled_time: parseDateToIso('', defTime),
+            media_url: '',
+            page_name: pg.name,
+          }));
+        } else {
+          const rows = parseCsvRows(rawText);
+          if (rows.length < 2) throw new Error('File CSV chưa có dòng dữ liệu nào.');
+          const headers = rows[0].map(h => normalizeVi(h));
+          const findCol = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
+          const cId = findCol(['ma bai', 'id']);
+          const cPage = findCol(['fanpage', 'trang', 'page']);
+          const cTitle = findCol(['chu de', 'tieu de', 'title', 'topic']);
+          const cMsg = findCol(['noi dung', 'content', 'caption', 'message']);
+          const cCmt = findCol(['binh luan', 'prompt', 'comment']);
+          const cDate = findCol(['ngay gio', 'ngay', 'date', 'time', 'scheduled']);
+          const cMedia = findCol(['link anh', 'media', 'hinh', 'anh', 'video', 'image']);
+          rawItems = rows.slice(1).map((r, idx) => {
+            const titleVal = cTitle >= 0 ? String(r[cTitle] || '').trim() : '';
+            const msgVal = cMsg >= 0 ? String(r[cMsg] || '').trim() : '';
+            const combined = msgVal || titleVal;
+            if (!combined) return null;
+            return {
+              id: (cId >= 0 && String(r[cId] || '').trim()) || ('imp-' + Date.now().toString(36) + '-' + (idx + 1)),
+              title: titleVal,
+              message: combined,
+              first_comment: cCmt >= 0 ? String(r[cCmt] || '').trim() : '',
+              scheduled_time: parseDateToIso(cDate >= 0 ? r[cDate] : '', defTime),
+              media_url: cMedia >= 0 ? String(r[cMedia] || '').trim() : '',
+              page_name: (cPage >= 0 && String(r[cPage] || '').trim()) || pg.name,
+            };
+          }).filter(Boolean);
+        }
+
+        if (!rawItems.length) throw new Error('Không tìm thấy bài viết hợp lệ trong file.');
+
+        let matchedCount = 0;
+        const missingList = [];
+        const createdPosts = [];
+
+        for (const it of rawItems) {
+          const itemPg = ALL_PAGES.find(x => x.name.toLowerCase() === String(it.page_name || '').toLowerCase()) || pg;
+          let mediaType = 'text';
+          let mediaPreview = '';
+          let mediaBackup = '';
+          let localFile = '';
+          let mediaNote = '';
+
+          if (it.media_url && /^https?:/.test(it.media_url)) {
+            const isVid = /\.(mp4|mov|webm)(\?|$)/i.test(it.media_url);
+            mediaType = isVid ? 'video' : 'image';
+            mediaBackup = it.media_url;
+            mediaPreview = isVid ? it.media_url : driveImageThumb(it.media_url);
+            matchedCount++;
+          } else {
+            const hit = matchMediaFromFolder(it, mediaFiles);
+            if (hit) {
+              const isVid = /^video\//.test(hit.type) || /\.(mp4|mov|webm)$/i.test(hit.name);
+              if (isVid) {
+                mediaType = 'video';
+                mediaNote = 'video_needed';
+                missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'video (' + hit.name + ')' });
+              } else {
+                const dataUrl = await fileToDataUrl(hit);
+                const ext = (hit.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
+                mediaType = 'image';
+                mediaPreview = dataUrl;
+                matchedCount++;
+                if (ghToken) {
+                  const ghPath = 'generated_images/' + it.id + '.' + ext;
+                  const b64 = dataUrl.split(',')[1] || '';
+                  const okUp = await ghUploadImageFile(ghPath, b64, 'Upload matched image for ' + it.id);
+                  if (okUp) localFile = ghPath;
+                }
+              }
+            } else {
+              mediaType = 'text';
+              mediaNote = 'missing_image';
+              missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'ảnh' });
+            }
+          }
+
+          createdPosts.push({
+            id: it.id,
+            page_name: itemPg.name,
+            asset_id: itemPg.asset_id,
+            media_type: mediaType,
+            media_preview: mediaPreview,
+            media_poster: '',
+            media_backup: mediaBackup,
+            local_file: localFile,
+            media_note: mediaNote,
+            message: it.message,
+            first_comment: it.first_comment || '',
+            scheduled_time: it.scheduled_time || parseDateToIso('', defTime),
+            status: 'pending',
+          });
+        }
+
+        posts = [...createdPosts, ...posts];
+        activeTab = 'pending';
+        activePage = pg.name;
+        savePosts();
+        render();
+        if (ghToken) {
+          await ghMutatePosts(arr => {
+            const existIds = new Set(arr.map(x => x.id));
+            createdPosts.forEach(p => { if (!existIds.has(p.id)) arr.push(toGhPostObject(p)); });
+          }, 'Import ' + createdPosts.length + ' draft(s) from existing file').catch(() => {});
+        }
+
+        let summary = '<div style="padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46">';
+        summary += '✅ Đã nhập <b>' + createdPosts.length + ' bài</b> vào mục <b>Chờ duyệt</b> (đã ghép ảnh/link: <b>' + matchedCount + '</b> bài).</div>';
+        if (missingList.length) {
+          summary += '<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412">';
+          summary += '⚠ <b>' + missingList.length + ' bài chưa có ảnh phù hợp / cần làm video</b> — bấm <b>Copy lệnh</b> bên dưới rồi vào <b>Antigravity</b> nhắn mình tạo 0đ nhé:<br>' +
+            missingList.slice(0, 6).map(m => '• ' + escapeHtml(m.id) + ' (' + escapeHtml(m.kind) + '): ' + escapeHtml(m.title.slice(0, 50))).join('<br>') +
+            (missingList.length > 6 ? '<br>…và ' + (missingList.length - 6) + ' bài nữa.' : '') + '</div>';
+          lastMissingCopyText = 'Tạo ảnh/video phù hợp (0đ) và gắn vào GitHub cho các bài chưa có media trên app:\n' +
+            missingList.map(m => '- ' + m.id + ' (' + m.kind + '): ' + m.title.slice(0, 80)).join('\n');
+          copyBtn.style.display = 'inline-block';
+        }
+        resEl.innerHTML = summary;
+        toast('Đã nhập ' + createdPosts.length + ' bài từ file có sẵn ✓', { duration: 4000 });
+      } catch (err) {
+        resEl.innerHTML = '<div style="padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">⚠ ' + escapeHtml(err.message || err) + '</div>';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📥 Lấy bài vào Chờ duyệt';
+      }
+    };
+
+    refreshPageSelects();
     updateSyncUI('idle');
     render();
     if (ghToken) syncFromGitHub(false);
