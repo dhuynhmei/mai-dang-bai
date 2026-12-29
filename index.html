@@ -1735,10 +1735,17 @@
 
     async function curatePlanWithGemini(rawText, pg, count, startDate, slots, mediaFiles) {
       const fileNames = mediaFiles.map(f => f.name);
+      const existingSnippets = posts
+        .filter(p => p.page_name === pg.name)
+        .slice(0, 15)
+        .map(p => '- ' + String(p.message || '').replace(/\s+/g, ' ').slice(0, 70));
       const sys = [
         'Ban la bien tap vien noi dung Facebook chuyen nghiep, tieng Viet tu nhien, am ap, thuc dung.',
-        'Nhiem vu: Doc file ke hoach / ghi chu ben duoi va CHON LOC ra DUNG ' + count + ' y tuong bai dang THAT SU HAY (BO QUA muc luc, ghi chu chien luoc, quy tac, checklist noi bo, tieu de rong, dau "...").',
-        'Viet lai moi bai thanh mot CAPTION FACEBOOK HOAN CHINH, sach dep, san sang dang ngay (khong co ky hieu Markdown nhu ###, **, |---|, khong de dau "..." lo do).',
+        'Nhiem vu: Doc file ke hoach / ghi chu ben duoi va BAT BUOC TRA VE DUNG ' + count + ' bai dang trong mang "posts" (KHONG DUOC tra it hon ' + count + ' bai!).',
+        'BO QUA muc luc, quy tac, checklist noi bo, tieu de rong va dau "...".',
+        'QUAN TRONG: Neu tai lieu chi co vai bai viet day du, hay LAY THEM cac chu de / dong lich / y tuong ngan / cau chuyen phu trong tai lieu de PHAT TRIEN thanh bai Facebook hoan chinh cho DU ' + count + ' bai, giu dung giong van va nhan vat trong tai lieu.',
+        (existingSnippets.length ? ('TRANH LAP LAI cac bai da co sau:\n' + existingSnippets.join('\n')) : ''),
+        'Viet moi bai thanh CAPTION FACEBOOK HOAN CHINH, sach dep, san sang dang ngay (150-350 chu, KHONG co ky hieu Markdown ###, **, |---|, khong de dau "..." lo do).',
         'Fanpage: "' + pg.name + '".',
         'Bat dau tu ngay ' + startDate + ' (+07:00), phan bo deu vao cac khung gio: ' + slots.join(', ') + '.',
         fileNames.length
@@ -1746,7 +1753,7 @@
           : 'Khong co thu muc anh/video nao -> de "matched_file": "".',
         'Tra ve DUY NHAT mot JSON object dung mau:',
         '{"posts":[{"title":"...","scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"...","matched_file":""}]}',
-      ].join('\n');
+      ].filter(Boolean).join('\n');
 
       const userContent = rawText.slice(0, 32000);
       const res = await fetch(
@@ -1756,8 +1763,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             system_instruction: { parts: [{ text: sys }] },
-            contents: [{ role: 'user', parts: [{ text: 'Hay chon loc va bien tap ' + count + ' bai dang hoan chinh tu tai lieu sau:\n\n' + userContent }] }],
-            generationConfig: { temperature: 0.7, responseMimeType: 'application/json' },
+            contents: [{ role: 'user', parts: [{ text: 'Hay chon loc, phat trien va bien tap DU ' + count + ' bai dang hoan chinh (khong duoc it hon ' + count + ' bai) tu tai lieu sau:\n\n' + userContent }] }],
+            generationConfig: { temperature: 0.75, maxOutputTokens: 8192, responseMimeType: 'application/json' },
           }),
         }
       );
