@@ -1797,13 +1797,17 @@
         .filter(f => /^(image|video)\//.test(f.type) || /\.(jpe?g|png|webp|mp4|mov|webm)$/i.test(f.name));
 
       if (!gUrl && !postFile) {
-        resEl.innerHTML = '<span style="color:#b91c1c">Vui lòng dán link Google Sheet HOẶC chọn file (.csv / .json / .txt) trên máy.</span>';
+        const msg = 'Vui lòng dán Link Google Sheet HOẶC chọn file (.csv / .json / .txt) trên máy.';
+        resEl.innerHTML = '<div style="padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">⚠ ' + msg + '</div>';
+        resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        toast('⚠ ' + msg, { duration: 4000 });
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = '⏳ Đang đọc file...';
+      btn.textContent = '⏳ Đang lấy bài...';
       resEl.textContent = 'Đang lấy danh sách bài và dò ảnh/video phù hợp...';
+      toast('⏳ Đang đọc file & lấy bài...', { duration: 3000 });
       copyBtn.style.display = 'none';
       lastMissingCopyText = '';
 
@@ -1814,12 +1818,20 @@
           rawText = await postFile.text();
           fileExt = (postFile.name.split('.').pop() || 'csv').toLowerCase();
         } else {
+          if (/drive\.google\.com\/drive\/folders\//i.test(gUrl)) {
+            throw new Error('Link bạn dán là thư mục Google Drive (không phải file Google Sheet). Trình duyệt không tự quét thư mục Drive riêng tư được — bạn chọn file .csv / thư mục ảnh trên máy hoặc gửi link đó cho chủ kênh xử lý nhé!');
+          }
           const csvUrl = googleSheetToCsvUrl(gUrl);
-          const resp = await fetch(csvUrl);
-          if (!resp.ok) throw new Error('Không đọc trực tiếp được link Google (có thể đang để Riêng tư). Hãy bật "Bất kỳ ai có đường dẫn đều xem được", tải file .csv chọn ở Cách 2, hoặc gửi link cho chủ kênh (chị Mai)!');
+          let resp;
+          try {
+            resp = await fetch(csvUrl);
+          } catch (netErr) {
+            throw new Error('Không đọc trực tiếp được link Google từ trình duyệt (do file đang Riêng tư hoặc chặn CORS). Cách dễ nhất: trong Google Sheet bấm Tệp → Tải xuống → CSV (.csv), rồi chọn file đó ở ô "Cách 2" bên trên!');
+          }
+          if (!resp.ok) throw new Error('Không đọc trực tiếp được link Google (mã ' + resp.status + '). Hãy bật "Bất kỳ ai có đường dẫn đều xem được" hoặc tải file .csv chọn ở ô "Cách 2"!');
           rawText = await resp.text();
           if (/<!doctype html|<html/i.test(rawText)) {
-            throw new Error('Link Google đang yêu cầu đăng nhập. Hãy bật quyền xem theo link, tải file .csv chọn ở Cách 2, hoặc gửi link cho chủ kênh (chị Mai)!');
+            throw new Error('Link Google đang yêu cầu đăng nhập. Hãy bật quyền xem theo link hoặc bấm Tệp → Tải xuống → CSV (.csv) rồi chọn ở ô "Cách 2"!');
           }
         }
 
@@ -1965,9 +1977,18 @@
           copyBtn.style.display = 'inline-block';
         }
         resEl.innerHTML = summary;
-        toast('Đã nhập ' + createdPosts.length + ' bài từ file có sẵn ✓', { duration: 4000 });
+        importBackdrop.classList.remove('open');
+        toast(
+          missingList.length
+            ? ('✅ Đã nhập ' + createdPosts.length + ' bài (' + missingList.length + ' bài thiếu ảnh/video — bấm Gửi yêu cầu trên từng thẻ)')
+            : ('✅ Đã nhập ' + createdPosts.length + ' bài vào Chờ duyệt!'),
+          { duration: 5000 }
+        );
       } catch (err) {
-        resEl.innerHTML = '<div style="padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">⚠ ' + escapeHtml(err.message || err) + '</div>';
+        const emsg = String(err && err.message || err);
+        resEl.innerHTML = '<div style="padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">⚠ ' + escapeHtml(emsg) + '</div>';
+        resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        toast('⚠ ' + emsg.slice(0, 120), { duration: 5500 });
       } finally {
         btn.disabled = false;
         btn.textContent = '📥 Lấy bài vào Chờ duyệt';
