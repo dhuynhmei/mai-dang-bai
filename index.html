@@ -377,6 +377,26 @@
         <input type="checkbox" id="pDefaultComment" style="width:auto" />
         <span>💬 Mặc định có đăng bình luận ở dưới bài (first_comment)</span>
       </label>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+        <div style="font-size:13.5px;font-weight:700;color:var(--primary);margin-bottom:4px">🎨 Bộ nhận diện thương hiệu (Brand Kit)</div>
+        <label for="pBrandStyle">Màu sắc &amp; phong cách ảnh</label>
+        <textarea id="pBrandStyle" style="min-height:66px" placeholder="Ví dụ: Nền kem ấm #faf7f2, xanh ngọc #0f766e, điểm nhấn san hô nhẹ, tối giản hiện đại, ánh sáng tự nhiên, không chữ."></textarea>
+        <label for="pBrandImgInput">Tải ảnh chụp bảng màu / ảnh mẫu phong cách (tự tách mã màu!)</label>
+        <input type="file" id="pBrandImgInput" accept="image/*" />
+        <div id="pBrandImgBox" style="display:none;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:11px;background:#faf7f2">
+          <div style="display:flex;align-items:center;gap:10px">
+            <img id="pBrandImgPreview" alt="Ảnh bảng màu" style="width:68px;height:68px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex-shrink:0" />
+            <div style="flex:1;min-width:0">
+              <div id="pBrandSwatches" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px"></div>
+              <button type="button" class="btn-delete" id="btnBrandImgRemove" style="padding:4px 9px;font-size:12px">🗑 Xóa ảnh mẫu</button>
+            </div>
+          </div>
+        </div>
+        <label for="pBrandVoice">Phong cách &amp; giọng văn của trang</label>
+        <textarea id="pBrandVoice" style="min-height:76px" placeholder="Ví dụ: Xưng Thảo, giọng gần gũi chân thành, câu ngắn dễ đọc, không sáo rỗng, cuối bài luôn có 1 câu hỏi kéo bình luận..."></textarea>
+        <label for="pBrandVoiceFile">Hoặc chọn file giọng văn mẫu (.txt / .md) để nạp tự động</label>
+        <input type="file" id="pBrandVoiceFile" accept=".txt,.md,.markdown" />
+      </div>
       <div id="pShareBox" style="display:none;margin-top:12px;padding:9px 12px;border-radius:11px;background:#f8f5ef;border:1px solid var(--line);font-size:12.5px;word-break:break-all"></div>
       <div id="pStatus" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
       <div class="modal-footer">
@@ -465,8 +485,28 @@
 
   <script>
     const BASE_PAGES = [
-      { name: 'Cộng Đồng KindTech', asset_id: '532726473260140', slug: 'kindtech', default_time: '12:00', default_times: ['12:00'], default_comment: true },
-      { name: 'Huỳnh Mai AI', asset_id: '102861014910461', slug: 'huynhmai', default_time: '08:30', default_times: ['08:30', '19:30'], default_comment: false },
+      {
+        name: 'Cộng Đồng KindTech',
+        asset_id: '532726473260140',
+        slug: 'kindtech',
+        default_time: '12:00',
+        default_times: ['12:00'],
+        default_comment: true,
+        brand_style: 'Tông kem ấm, vàng hổ phách, đỏ trầm truyền thống, ánh sáng tự nhiên ấm áp, ảnh đời thường Việt Nam, không chữ, không logo.',
+        brand_voice: 'Tiêu đề bắt đầu bằng "🐟 TECH TODAY: ỨNG DỤNG ...". Giọng ấm áp, thực dụng, dễ hiểu cho người mới dùng AI, tách Prompt mẫu xuống bình luận.',
+        brand_ref_image: '',
+      },
+      {
+        name: 'Huỳnh Mai AI',
+        asset_id: '102861014910461',
+        slug: 'huynhmai',
+        default_time: '08:30',
+        default_times: ['08:30', '19:30'],
+        default_comment: false,
+        brand_style: 'Nền kem ấm #faf7f2, xanh ngọc #0f766e, điểm nhấn san hô nhẹ, phong cách tối giản sáng sủa, bàn làm việc gọn gàng, không chữ, không logo.',
+        brand_voice: 'Giọng thân thiện, ngắn gọn, chia sẻ mẹo AI thực tế tiết kiệm thời gian mỗi ngày.',
+        brand_ref_image: '',
+      },
     ];
     const QUICK_SLOTS = ['07:30', '08:00', '08:30', '09:00', '11:30', '12:00', '15:00', '18:00', '19:30', '20:00', '21:00'];
     function parseTimeSlots(raw) {
@@ -509,6 +549,9 @@
           default_time: slots[0],
           default_times: slots,
           default_comment: p.default_comment !== undefined ? !!p.default_comment : (slug === 'kindtech'),
+          brand_style: String(p.brand_style || '').trim(),
+          brand_voice: String(p.brand_voice || '').trim(),
+          brand_ref_image: String(p.brand_ref_image || '').trim(),
           is_custom: !BASE_PAGES.some(b => b.slug === slug),
         });
       }
@@ -988,7 +1031,13 @@
           : '<div style="font-size:12.5px;color:#991b1b;font-weight:600">📅 Chưa có bài nào được duyệt / lên lịch</div>';
         const slotsText = (pg.default_times || [pg.default_time || '12:00']).join(' · ');
         const cmtTag = pg.default_comment ? ' · 💬 Kèm bình luận' : ' · Chỉ bài chính';
-        const slotsHtml = '<div style="font-size:12px;color:var(--muted)">⏰ Khung giờ: <strong style="color:#374151">' + escapeHtml(slotsText) + '</strong> (' + (pg.default_times ? pg.default_times.length : 1) + ' bài/ngày)' + cmtTag + '</div>';
+        const hexDots = (String(pg.brand_style || '').match(/#[0-9a-fA-F]{6}/g) || []).slice(0, 4);
+        const brandDotsHtml = hexDots.length
+          ? '<span style="display:inline-flex;gap:3px;vertical-align:middle;margin-left:6px">' +
+            hexDots.map(h => '<span title="' + h + '" style="width:10px;height:10px;border-radius:999px;background:' + h + ';border:1px solid rgba(0,0,0,.15);display:inline-block"></span>').join('') +
+            '</span>'
+          : ((pg.brand_style || pg.brand_voice || pg.brand_ref_image) ? ' <span style="font-size:11px;color:var(--primary)">· 🎨 Brand Kit</span>' : '');
+        const slotsHtml = '<div style="font-size:12px;color:var(--muted)">⏰ Khung giờ: <strong style="color:#374151">' + escapeHtml(slotsText) + '</strong> (' + (pg.default_times ? pg.default_times.length : 1) + ' bài/ngày)' + cmtTag + brandDotsHtml + '</div>';
         const isActive = activePage === pg.name;
         const editPageBtn = LOCKED_PAGE
           ? ''
@@ -1244,9 +1293,12 @@
       else if (act === 'copy_img_req') {
         const titleLine = String(item.message || '').split(/\r?\n/).find(x => x.trim()) || item.id;
         const kindTxt = item.media_note === 'video_needed' ? 'video' : 'ảnh 1:1';
-        const req = 'Chị ơi, nhờ tạo giúp em ' + kindTxt + ' cho bài "' + item.id + '" (' + titleLine.slice(0, 80) + ') của trang ' + item.page_name + ' nhé!';
+        const pgInfo = ALL_PAGES.find(x => x.name === item.page_name);
+        const brandLine = (pgInfo && pgInfo.brand_style) ? ('\nTông màu / phong cách: ' + pgInfo.brand_style) : '';
+        const refLine = (pgInfo && pgInfo.brand_ref_image) ? ('\nẢnh bảng màu mẫu: ' + pgInfo.brand_ref_image) : '';
+        const req = 'Chị ơi, nhờ tạo giúp em ' + kindTxt + ' cho bài "' + item.id + '" (' + titleLine.slice(0, 80) + ') của trang ' + item.page_name + ' nhé!' + brandLine + refLine;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(req).then(() => toast('Đã copy! Gửi qua Zalo/Telegram cho chủ kênh tạo ảnh/video giúp nhé ✨')).catch(() => toast(req, { duration: 6000 }));
+          navigator.clipboard.writeText(req).then(() => toast('Đã copy (kèm sẵn tông màu thương hiệu)! Gửi Zalo/Telegram cho chủ kênh nhé ✨')).catch(() => toast(req, { duration: 6000 }));
         } else {
           toast('Gửi yêu cầu tạo ' + kindTxt + ' cho bài ' + item.id + ' tới chủ kênh nhé.', { duration: 5000 });
         }
@@ -1486,7 +1538,7 @@
         '- Tao DUNG ' + cnt + ' bai, bat dau tu ngay ' + start + ' (+07:00).',
         '- Phan bo lan luot vao cac khung gio trong ngay: ' + slots.join(', ') + ' (' + slots.length + ' bai/ngay; het khung gio trong ngay moi sang ngay tiep theo).',
         '- Chu de: ' + theme + '.',
-        (pg.name === 'Cộng Đồng KindTech' ? '- Dat tieu de dau bai dang "🐟 TECH TODAY: ỨNG DỤNG ...".' : '- Giong ngan gon, than thien, de ung dung ngay.'),
+        (pg.brand_voice ? ('- Phong cach & giong van bat buoc cua trang:\n' + pg.brand_voice.slice(0, 2000)) : (pg.name === 'Cộng Đồng KindTech' ? '- Dat tieu de dau bai dang "🐟 TECH TODAY: ỨNG DỤNG ...".' : '- Giong ngan gon, than thien, de ung dung ngay.')),
         (wantCmt ? '- Tach Prompt mau copy dung ngay vao truong first_comment.' : '- De first_comment="".'),
         '- Moi bai kem 3-5 hashtag cuoi bai.',
       ].join('\n');
@@ -1694,9 +1746,119 @@
     }
     document.getElementById('pDefaultTime').addEventListener('input', renderPageTimeChips);
 
+    let pendingBrandRefB64 = '';
+    let pendingBrandRefRemoved = false;
+    let currentBrandRefPath = '';
+
+    function extractDominantColors(imgEl, maxColors) {
+      try {
+        const c = document.createElement('canvas');
+        const w = 64, h = 64;
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(imgEl, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        const buckets = {};
+        for (let i = 0; i < data.length; i += 16) {
+          const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+          if (a < 200) continue;
+          const qr = Math.min(240, Math.round(r / 32) * 32);
+          const qg = Math.min(240, Math.round(g / 32) * 32);
+          const qb = Math.min(240, Math.round(b / 32) * 32);
+          const hex = '#' + [qr, qg, qb].map(v => v.toString(16).padStart(2, '0')).join('');
+          buckets[hex] = (buckets[hex] || 0) + 1;
+        }
+        return Object.entries(buckets).sort((a, b) => b[1] - a[1]).slice(0, maxColors || 4).map(x => x[0]);
+      } catch (e) { return []; }
+    }
+
+    function renderBrandSwatches(colors) {
+      const box = document.getElementById('pBrandSwatches');
+      if (!box) return;
+      box.innerHTML = (colors || []).map(h =>
+        '<button type="button" data-hex="' + h + '" title="Chèn mã màu ' + h + '" style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;font-size:11.5px;border:1px solid var(--line);background:#fff;color:var(--text)">' +
+        '<span style="width:11px;height:11px;border-radius:999px;background:' + h + ';border:1px solid rgba(0,0,0,.15)"></span>' + h + '</button>'
+      ).join('');
+      box.querySelectorAll('[data-hex]').forEach(btn => {
+        btn.onclick = () => {
+          const ta = document.getElementById('pBrandStyle');
+          const hx = btn.dataset.hex;
+          if (!ta.value.includes(hx)) ta.value = (ta.value.trim() ? ta.value.trim() + ', ' : 'Tông màu chủ đạo: ') + hx;
+          toast('Đã chèn mã màu ' + hx);
+        };
+      });
+    }
+
+    function resizeImageToJpegB64(file, maxSide) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, (maxSide || 640) / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.width * scale));
+            c.height = Math.max(1, Math.round(img.height * scale));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            const dataUrl = c.toDataURL('image/jpeg', 0.8);
+            const colors = extractDominantColors(img, 4);
+            resolve({ dataUrl, b64: dataUrl.split(',')[1] || '', colors });
+          };
+          img.onerror = () => reject(new Error('Không đọc được ảnh mẫu.'));
+          img.src = String(reader.result || '');
+        };
+        reader.onerror = () => reject(new Error('Không mở được file ảnh.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('pBrandImgInput').onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        const out = await resizeImageToJpegB64(f, 640);
+        pendingBrandRefB64 = out.b64;
+        pendingBrandRefRemoved = false;
+        document.getElementById('pBrandImgPreview').src = out.dataUrl;
+        document.getElementById('pBrandImgBox').style.display = 'block';
+        renderBrandSwatches(out.colors);
+        if (out.colors.length) {
+          const ta = document.getElementById('pBrandStyle');
+          const missing = out.colors.filter(h => !ta.value.includes(h));
+          if (missing.length) ta.value = (ta.value.trim() ? ta.value.trim() + ' | ' : '') + 'Màu chủ đạo: ' + missing.join(', ');
+        }
+        toast('Đã tách ' + out.colors.length + ' tông màu chủ đạo từ ảnh! ✓');
+      } catch (err) {
+        toast('⚠ ' + (err.message || err));
+      }
+    };
+    document.getElementById('btnBrandImgRemove').onclick = () => {
+      pendingBrandRefB64 = '';
+      pendingBrandRefRemoved = true;
+      currentBrandRefPath = '';
+      document.getElementById('pBrandImgInput').value = '';
+      document.getElementById('pBrandImgBox').style.display = 'none';
+      document.getElementById('pBrandSwatches').innerHTML = '';
+      toast('Đã gỡ ảnh bảng màu (bấm Lưu thay đổi để cập nhật).');
+    };
+    document.getElementById('pBrandVoiceFile').onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        const txt = (await f.text()).replace(/^\uFEFF/, '').trim().slice(0, 3500);
+        document.getElementById('pBrandVoice').value = txt;
+        toast('Đã nạp giọng văn từ file "' + f.name + '" ✓');
+      } catch (err) {
+        toast('⚠ Không đọc được file giọng văn.');
+      }
+    };
+
     function openPageModal(editSlug) {
       resetPageDeleteBtn();
+      pendingBrandRefB64 = '';
+      pendingBrandRefRemoved = false;
       const target = editSlug ? ALL_PAGES.find(p => p.slug === editSlug) : null;
+      currentBrandRefPath = target ? (target.brand_ref_image || '') : '';
       document.getElementById('pageModalTitle').textContent = target ? ('✎ Sửa Fanpage: ' + target.name) : '＋ Thêm Fanpage mới';
       document.getElementById('pEditSlug').value = target ? target.slug : '';
       document.getElementById('pName').value = target ? target.name : '';
@@ -1705,6 +1867,22 @@
         ? (target.default_times || [target.default_time || '12:00']).join(', ')
         : '08:30, 12:00, 19:30';
       document.getElementById('pDefaultComment').checked = target ? !!target.default_comment : false;
+      document.getElementById('pBrandStyle').value = target ? (target.brand_style || '') : '';
+      document.getElementById('pBrandVoice').value = target ? (target.brand_voice || '') : '';
+      document.getElementById('pBrandImgInput').value = '';
+      document.getElementById('pBrandVoiceFile').value = '';
+      document.getElementById('pBrandSwatches').innerHTML = '';
+      if (currentBrandRefPath) {
+        document.getElementById('pBrandImgBox').style.display = 'block';
+        document.getElementById('pBrandImgPreview').src = '';
+        if (ghToken) {
+          ghLoadPrivateImage(currentBrandRefPath).then(uri => {
+            if (uri) document.getElementById('pBrandImgPreview').src = uri;
+          });
+        }
+      } else {
+        document.getElementById('pBrandImgBox').style.display = 'none';
+      }
       renderPageTimeChips();
       document.getElementById('btnPageSave').textContent = target ? 'Lưu thay đổi' : '＋ Thêm trang';
       document.getElementById('pStatus').textContent = target && !target.is_custom
@@ -1730,12 +1908,27 @@
       const slots = parseTimeSlots(document.getElementById('pDefaultTime').value);
       const defTime = slots[0];
       const defComment = !!document.getElementById('pDefaultComment').checked;
+      const brandStyle = document.getElementById('pBrandStyle').value.trim();
+      const brandVoice = document.getElementById('pBrandVoice').value.trim();
       const st = document.getElementById('pStatus');
       if (!name) { st.textContent = 'Vui lòng nhập Tên Fanpage.'; return; }
 
+      const finalSlug = editSlug || slugifyPage(name);
+      let brandRefImg = pendingBrandRefRemoved ? '' : currentBrandRefPath;
+      if (pendingBrandRefB64 && ghToken) {
+        st.textContent = 'Đang lưu ảnh bảng màu lên GitHub...';
+        const refPath = 'generated_images/brand_' + finalSlug + '.jpg';
+        const okUp = await ghUploadImageFile(refPath, pendingBrandRefB64, 'Upload brand reference image for ' + name);
+        if (okUp) { brandRefImg = refPath; ghImageCache.delete(refPath); }
+      }
+
       if (editSlug) {
         const oldPage = ALL_PAGES.find(p => p.slug === editSlug);
-        const entry = { name, asset_id: assetId, slug: editSlug, default_time: defTime, default_times: slots, default_comment: defComment };
+        const entry = {
+          name, asset_id: assetId, slug: editSlug,
+          default_time: defTime, default_times: slots, default_comment: defComment,
+          brand_style: brandStyle, brand_voice: brandVoice, brand_ref_image: brandRefImg,
+        };
         const ci = customPages.findIndex(p => (p.slug || slugifyPage(p.name)) === editSlug);
         if (ci >= 0) customPages[ci] = entry;
         else customPages.push(entry);
@@ -1761,8 +1954,12 @@
       if (ALL_PAGES.some(p => p.name.toLowerCase() === name.toLowerCase())) {
         st.textContent = 'Trang này đã có sẵn trong danh sách rồi.'; return;
       }
-      const slug = slugifyPage(name);
-      const entry = { name, asset_id: assetId, slug, default_time: defTime, default_times: slots, default_comment: defComment };
+      const slug = finalSlug;
+      const entry = {
+        name, asset_id: assetId, slug,
+        default_time: defTime, default_times: slots, default_comment: defComment,
+        brand_style: brandStyle, brand_voice: brandVoice, brand_ref_image: brandRefImg,
+      };
       customPages.push(entry);
       saveCustomPages(customPages);
       refreshPageSelects();
@@ -1865,6 +2062,7 @@
         'Viet moi bai thanh CAPTION FACEBOOK HOAN CHINH, sach dep, san sang dang ngay (150-350 chu, KHONG co ky hieu Markdown ###, **, |---|, khong de dau "..." lo do).',
         'Fanpage: "' + pg.name + '".',
         'Bat dau tu ngay ' + startDate + ' (+07:00), phan bo deu vao cac khung gio: ' + slots.join(', ') + '.',
+        (pg.brand_voice ? ('Giong van & phong cach thuong hieu cua trang:\n' + pg.brand_voice.slice(0, 2000)) : ''),
         (pg.default_comment
           ? 'Trang nay CO dang binh luan dau tien (first_comment) -> hay viet them 1 cau hoi/prompt/goi y ngan gon de tha duoi binh luan.'
           : 'Trang nay KHONG dung binh luan dau tien -> bat buoc de "first_comment": "".'),
