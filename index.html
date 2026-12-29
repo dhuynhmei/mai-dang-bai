@@ -328,8 +328,8 @@
           <input type="date" id="iStart" value="2027-01-04" />
         </div>
         <div>
-          <label for="iTime">Giờ đăng quen thuộc</label>
-          <input type="time" id="iTime" value="12:00" />
+          <label for="iTime">Các khung giờ đăng / ngày</label>
+          <input type="text" id="iTime" value="12:00" placeholder="08:30, 12:00, 19:30" />
         </div>
       </div>
       <label for="iTheme">Chủ đề tuần mới (tùy chọn)</label>
@@ -360,16 +360,11 @@
       <input type="hidden" id="pEditSlug" />
       <label for="pName">Tên Fanpage</label>
       <input type="text" id="pName" placeholder="Ví dụ: Shop Hoa Mai" />
-      <div class="row2">
-        <div>
-          <label for="pAssetId">Page ID Facebook (tùy chọn)</label>
-          <input type="text" id="pAssetId" placeholder="Để trống nếu chưa nhớ" />
-        </div>
-        <div>
-          <label for="pDefaultTime">Giờ đăng quen thuộc</label>
-          <input type="time" id="pDefaultTime" value="12:00" />
-        </div>
-      </div>
+      <label for="pAssetId">Page ID Facebook (tùy chọn)</label>
+      <input type="text" id="pAssetId" placeholder="Để trống nếu chưa nhớ (hệ thống tự dò theo tên)" />
+      <label for="pDefaultTime">Các khung giờ đăng mỗi ngày (cách nhau dấu phẩy)</label>
+      <input type="text" id="pDefaultTime" value="12:00" placeholder="Ví dụ: 08:30, 12:00, 19:30, 21:00" />
+      <div id="pTimeChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
       <div id="pShareBox" style="display:none;margin-top:12px;padding:9px 12px;border-radius:11px;background:#f8f5ef;border:1px solid var(--line);font-size:12.5px;word-break:break-all"></div>
       <div id="pStatus" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
       <div class="modal-footer">
@@ -391,8 +386,8 @@
           <select id="impPage"></select>
         </div>
         <div>
-          <label for="impTime">Giờ đăng mặc định</label>
-          <input type="time" id="impTime" value="12:00" />
+          <label for="impTime">Các khung giờ đăng / ngày</label>
+          <input type="text" id="impTime" value="12:00" placeholder="08:30, 12:00, 19:30" />
         </div>
       </div>
       <label for="impGoogleUrl">Cách 1 — Link Google Sheet (tùy chọn)</label>
@@ -436,9 +431,19 @@
 
   <script>
     const BASE_PAGES = [
-      { name: 'Cộng Đồng KindTech', asset_id: '532726473260140', slug: 'kindtech', default_time: '12:00' },
-      { name: 'Huỳnh Mai AI', asset_id: '102861014910461', slug: 'huynhmai', default_time: '08:30' },
+      { name: 'Cộng Đồng KindTech', asset_id: '532726473260140', slug: 'kindtech', default_time: '12:00', default_times: ['12:00'] },
+      { name: 'Huỳnh Mai AI', asset_id: '102861014910461', slug: 'huynhmai', default_time: '08:30', default_times: ['08:30', '19:30'] },
     ];
+    const QUICK_SLOTS = ['07:30', '08:00', '08:30', '09:00', '11:30', '12:00', '15:00', '18:00', '19:30', '20:00', '21:00'];
+    function parseTimeSlots(raw) {
+      const src = Array.isArray(raw) ? raw.join(',') : String(raw || '');
+      const matches = src.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g) || [];
+      const unique = Array.from(new Set(matches.map(t => {
+        const parts = t.split(':');
+        return String(parts[0]).padStart(2, '0') + ':' + parts[1];
+      }))).sort();
+      return unique.length ? unique : ['12:00'];
+    }
     const PAGES_STORAGE_KEY = 'quan_ly_dang_bai_custom_pages';
     function slugifyPage(name) {
       return String(name || '')
@@ -462,11 +467,13 @@
       for (const p of [...BASE_PAGES, ...(customList || [])]) {
         if (!p || !p.name) continue;
         const slug = p.slug || slugifyPage(p.name);
+        const slots = parseTimeSlots(p.default_times || p.default_time || '12:00');
         map.set(slug, {
           name: String(p.name).trim(),
           asset_id: String(p.asset_id || '').trim(),
           slug,
-          default_time: p.default_time || '12:00',
+          default_time: slots[0],
+          default_times: slots,
           is_custom: !BASE_PAGES.some(b => b.slug === slug),
         });
       }
@@ -941,6 +948,8 @@
           ? '<div style="font-size:12.5px;color:#0f766e;font-weight:600">📅 Có bài tới: ' + formatVNDateTime(info.latestIso) +
             (info.nextDate ? ' <span style="color:var(--muted);font-weight:500">· viết tiếp từ ' + formatShortDay(info.nextDate) + '</span>' : '') + '</div>'
           : '<div style="font-size:12.5px;color:#991b1b;font-weight:600">📅 Chưa có bài nào được duyệt / lên lịch</div>';
+        const slotsText = (pg.default_times || [pg.default_time || '12:00']).join(' · ');
+        const slotsHtml = '<div style="font-size:12px;color:var(--muted)">⏰ Khung giờ: <strong style="color:#374151">' + escapeHtml(slotsText) + '</strong> (' + (pg.default_times ? pg.default_times.length : 1) + ' bài/ngày)</div>';
         const isActive = activePage === pg.name;
         const editPageBtn = LOCKED_PAGE
           ? ''
@@ -954,7 +963,7 @@
             '<span>Chưa duyệt: <strong>' + pending + '</strong></span>' +
             '<span>Đã duyệt: <strong>' + approved + '</strong></span>' +
             '<span>Đã lên lịch: <strong>' + scheduled + '</strong></span>' +
-          '</div>' + coverageHtml + '</div>';
+          '</div>' + slotsHtml + coverageHtml + '</div>';
       }).join('');
       strip.querySelectorAll('[data-edit-page]').forEach(btn => {
         btn.onclick = (e) => {
@@ -1286,6 +1295,8 @@
     function prefillStartDateForPage(pageName) {
       const info = getPageLatestInfo(pageName);
       if (info.nextDate) document.getElementById('iStart').value = info.nextDate;
+      const pg = ALL_PAGES.find(p => p.name === pageName);
+      if (pg) document.getElementById('iTime').value = (pg.default_times || [pg.default_time || '12:00']).join(', ');
     }
     window.openIdea = function() {
       if (activePage !== 'ALL') document.getElementById('iPage').value = activePage;
@@ -1326,7 +1337,7 @@
       const pg = PAGES.find(x => x.name === pgName) || PAGES[0];
       const cnt = Number(document.getElementById('iCount').value) || 3;
       const start = document.getElementById('iStart').value;
-      const time = document.getElementById('iTime').value;
+      const slots = parseTimeSlots(document.getElementById('iTime').value || pg.default_times || pg.default_time);
       const theme = document.getElementById('iTheme').value.trim() || 'tự gợi ý phù hợp với Fanpage';
       const wantCmt = document.getElementById('iComment').value.indexOf('Có') === 0;
 
@@ -1335,7 +1346,8 @@
         'Tra ve DUY NHAT mot JSON object dung mau:',
         '{"posts":[{"scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"..."}]}',
         '- Fanpage: "' + pg.name + '".',
-        '- Tao DUNG ' + cnt + ' bai lien tiep moi ngay, bat dau tu ngay ' + start + ' luc ' + time + ' (+07:00).',
+        '- Tao DUNG ' + cnt + ' bai, bat dau tu ngay ' + start + ' (+07:00).',
+        '- Phan bo lan luot vao cac khung gio trong ngay: ' + slots.join(', ') + ' (' + slots.length + ' bai/ngay; het khung gio trong ngay moi sang ngay tiep theo).',
         '- Chu de: ' + theme + '.',
         (pg.name === 'Cộng Đồng KindTech' ? '- Dat tieu de dau bai dang "🐟 TECH TODAY: ỨNG DỤNG ...".' : '- Giong ngan gon, than thien, de ung dung ngay.'),
         (wantCmt ? '- Tach Prompt mau copy dung ngay vao truong first_comment.' : '- De first_comment="".'),
@@ -1366,20 +1378,27 @@
         const list = Array.isArray(parsed.posts) ? parsed.posts : [];
         if (!list.length) throw new Error('AI không trả về bài nào.');
         const stamp = Date.now().toString(36);
-        const created = list.map((it, idx) => ({
-          id: 'ai-' + stamp + '-' + (idx + 1),
-          page_name: pg.name,
-          asset_id: pg.asset_id,
-          media_type: 'text',
-          media_preview: '',
-          media_poster: '',
-          media_backup: '',
-          local_file: '',
-          message: String(it.message || '').trim(),
-          first_comment: wantCmt ? String(it.first_comment || '').trim() : '',
-          scheduled_time: String(it.scheduled_time || (start + 'T' + time + ':00+07:00')).trim(),
-          status: 'pending',
-        }));
+        const baseDay = new Date((start || '2027-01-04') + 'T00:00:00+07:00');
+        const created = list.map((it, idx) => {
+          const dayOffset = Math.floor(idx / slots.length);
+          const slot = slots[idx % slots.length];
+          const d = new Date(baseDay.getTime() + dayOffset * 24 * 3600 * 1000);
+          const fallbackIso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + slot + ':00+07:00';
+          return {
+            id: 'ai-' + stamp + '-' + (idx + 1),
+            page_name: pg.name,
+            asset_id: pg.asset_id,
+            media_type: 'text',
+            media_preview: '',
+            media_poster: '',
+            media_backup: '',
+            local_file: '',
+            message: String(it.message || '').trim(),
+            first_comment: wantCmt ? String(it.first_comment || '').trim() : '',
+            scheduled_time: fallbackIso,
+            status: 'pending',
+          };
+        });
         posts = [...created, ...posts];
         activeTab = 'pending';
         activePage = 'ALL';
@@ -1516,6 +1535,28 @@
       delBtn.style.background = '';
       delBtn.style.color = '#b91c1c';
     }
+    function renderPageTimeChips() {
+      const box = document.getElementById('pTimeChips');
+      if (!box) return;
+      const cur = new Set(parseTimeSlots(document.getElementById('pDefaultTime').value));
+      box.innerHTML = QUICK_SLOTS.map(s => {
+        const active = cur.has(s);
+        return '<button type="button" data-slot="' + s + '" style="padding:5px 10px;font-size:12.5px;border-radius:999px;border:1px solid ' +
+          (active ? 'var(--primary)' : 'var(--line)') + ';background:' + (active ? 'var(--primary)' : '#fff') + ';color:' + (active ? '#fff' : 'var(--text)') + '">' + s + '</button>';
+      }).join('');
+      box.querySelectorAll('[data-slot]').forEach(btn => {
+        btn.onclick = () => {
+          const slot = btn.dataset.slot;
+          const list = new Set(parseTimeSlots(document.getElementById('pDefaultTime').value));
+          if (list.has(slot) && list.size > 1) list.delete(slot);
+          else list.add(slot);
+          document.getElementById('pDefaultTime').value = Array.from(list).sort().join(', ');
+          renderPageTimeChips();
+        };
+      });
+    }
+    document.getElementById('pDefaultTime').addEventListener('input', renderPageTimeChips);
+
     function openPageModal(editSlug) {
       resetPageDeleteBtn();
       const target = editSlug ? ALL_PAGES.find(p => p.slug === editSlug) : null;
@@ -1523,7 +1564,10 @@
       document.getElementById('pEditSlug').value = target ? target.slug : '';
       document.getElementById('pName').value = target ? target.name : '';
       document.getElementById('pAssetId').value = target ? (target.asset_id || '') : '';
-      document.getElementById('pDefaultTime').value = target ? (target.default_time || '12:00') : '12:00';
+      document.getElementById('pDefaultTime').value = target
+        ? (target.default_times || [target.default_time || '12:00']).join(', ')
+        : '08:30, 12:00, 19:30';
+      renderPageTimeChips();
       document.getElementById('btnPageSave').textContent = target ? 'Lưu thay đổi' : '＋ Thêm trang';
       document.getElementById('pStatus').textContent = target && !target.is_custom
         ? 'Đây là trang mặc định — bạn vẫn sửa tên / Page ID / giờ đăng được.'
@@ -1545,13 +1589,14 @@
       const editSlug = document.getElementById('pEditSlug').value.trim();
       const name = document.getElementById('pName').value.trim();
       const assetId = document.getElementById('pAssetId').value.trim();
-      const defTime = document.getElementById('pDefaultTime').value || '12:00';
+      const slots = parseTimeSlots(document.getElementById('pDefaultTime').value);
+      const defTime = slots[0];
       const st = document.getElementById('pStatus');
       if (!name) { st.textContent = 'Vui lòng nhập Tên Fanpage.'; return; }
 
       if (editSlug) {
         const oldPage = ALL_PAGES.find(p => p.slug === editSlug);
-        const entry = { name, asset_id: assetId, slug: editSlug, default_time: defTime };
+        const entry = { name, asset_id: assetId, slug: editSlug, default_time: defTime, default_times: slots };
         const ci = customPages.findIndex(p => (p.slug || slugifyPage(p.name)) === editSlug);
         if (ci >= 0) customPages[ci] = entry;
         else customPages.push(entry);
@@ -1578,7 +1623,7 @@
         st.textContent = 'Trang này đã có sẵn trong danh sách rồi.'; return;
       }
       const slug = slugifyPage(name);
-      const entry = { name, asset_id: assetId, slug, default_time: defTime };
+      const entry = { name, asset_id: assetId, slug, default_time: defTime, default_times: slots };
       customPages.push(entry);
       saveCustomPages(customPages);
       refreshPageSelects();
@@ -1623,11 +1668,17 @@
     document.getElementById('btnImportFile').onclick = () => {
       refreshPageSelects();
       if (activePage !== 'ALL') document.getElementById('impPage').value = activePage;
+      const curPg = ALL_PAGES.find(p => p.name === document.getElementById('impPage').value) || PAGES[0];
+      if (curPg) document.getElementById('impTime').value = (curPg.default_times || [curPg.default_time || '12:00']).join(', ');
       document.getElementById('impResult').innerHTML = '';
       document.getElementById('impFolderNote').textContent = '';
       document.getElementById('btnImportCopyMissing').style.display = 'none';
       importBackdrop.classList.add('open');
     };
+    document.getElementById('impPage').addEventListener('change', (e) => {
+      const curPg = ALL_PAGES.find(p => p.name === e.target.value);
+      if (curPg) document.getElementById('impTime').value = (curPg.default_times || [curPg.default_time || '12:00']).join(', ');
+    });
     document.getElementById('btnImportClose').onclick = () => importBackdrop.classList.remove('open');
     importBackdrop.onclick = (e) => { if (e.target === importBackdrop) importBackdrop.classList.remove('open'); };
     document.getElementById('impMediaFolder').onchange = (e) => {
@@ -1737,7 +1788,9 @@
       const copyBtn = document.getElementById('btnImportCopyMissing');
       const pgName = document.getElementById('impPage').value || PAGES[0].name;
       const pg = ALL_PAGES.find(p => p.name === pgName) || PAGES[0];
-      const defTime = document.getElementById('impTime').value || pg.default_time || '12:00';
+      const impSlots = parseTimeSlots(document.getElementById('impTime').value || pg.default_times || pg.default_time);
+      const defTime = impSlots[0];
+      const getSlotAt = (i) => impSlots[i % impSlots.length];
       const gUrl = document.getElementById('impGoogleUrl').value.trim();
       const postFile = document.getElementById('impPostFile').files && document.getElementById('impPostFile').files[0];
       const mediaFiles = Array.from(document.getElementById('impMediaFolder').files || [])
@@ -1779,7 +1832,7 @@
             title: x.title || '',
             message: x.message || x.caption || x.content || '',
             first_comment: x.first_comment || '',
-            scheduled_time: parseDateToIso(x.scheduled_time || x.scheduled_at || x.date || '', defTime),
+            scheduled_time: parseDateToIso(x.scheduled_time || x.scheduled_at || x.date || '', getSlotAt(idx)),
             media_url: x.video_url || x.image_url || x.image_path || x.media_url || x.media_file || '',
             page_name: x.page_name || pg.name,
           }));
@@ -1790,7 +1843,7 @@
             title: b.split(/\r?\n/)[0].slice(0, 70),
             message: b,
             first_comment: '',
-            scheduled_time: parseDateToIso('', defTime),
+            scheduled_time: parseDateToIso('', getSlotAt(idx)),
             media_url: '',
             page_name: pg.name,
           }));
@@ -1816,7 +1869,7 @@
               title: titleVal,
               message: combined,
               first_comment: cCmt >= 0 ? String(r[cCmt] || '').trim() : '',
-              scheduled_time: parseDateToIso(cDate >= 0 ? r[cDate] : '', defTime),
+              scheduled_time: parseDateToIso(cDate >= 0 ? r[cDate] : '', getSlotAt(idx)),
               media_url: cMedia >= 0 ? String(r[cMedia] || '').trim() : '',
               page_name: (cPage >= 0 && String(r[cPage] || '').trim()) || pg.name,
             };
