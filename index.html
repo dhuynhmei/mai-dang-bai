@@ -246,6 +246,7 @@
         <button class="btn-soft" id="btnToggleSelectAll" style="display:none;padding:7px 12px;font-size:13px">☐ Chọn hết</button>
         <button class="btn-batch" id="btnBatchApprove" style="display:none">✓ Duyệt hết</button>
         <button class="btn-delete" id="btnBatchDelete" style="display:none;padding:7px 12px;font-size:13px">🗑 Xóa đã chọn</button>
+        <button class="btn-primary" id="btnTabSchedule" style="display:none;padding:8px 14px;font-size:13.5px">📅 Lên lịch ngay</button>
         <button class="reset-link" id="btnReset">Khôi phục mẫu gốc</button>
       </div>
     </nav>
@@ -1097,6 +1098,16 @@
         if (!visiblePendingIds.has(sid)) selectedIds.delete(sid);
       }
       const selCount = selectedIds.size;
+      const btnTabSched = document.getElementById('btnTabSchedule');
+      if (btnTabSched) {
+        const totalReady = posts.filter(p => p.status === 'approved').length;
+        if (activeTab === 'approved' && totalReady > 0) {
+          btnTabSched.style.display = 'inline-block';
+          btnTabSched.textContent = '📅 Lên lịch ngay (' + totalReady + ' bài)';
+        } else {
+          btnTabSched.style.display = 'none';
+        }
+      }
       const btnSelAll = document.getElementById('btnToggleSelectAll');
       const batchBtn = document.getElementById('btnBatchApprove');
       const batchDel = document.getElementById('btnBatchDelete');
@@ -1711,6 +1722,10 @@
     };
     document.getElementById('btnRefresh').onclick = () => syncFromGitHub(true);
     document.getElementById('btnRunSchedule').onclick = ghTriggerSchedule;
+    document.getElementById('btnTabSchedule').onclick = () => {
+      if (!ghToken) { openGithubModal('Dán mã GitHub Token để đẩy bài lên Facebook ngay!'); return; }
+      ghTriggerSchedule();
+    };
 
     // Add / Edit / Delete Page modal (zero native confirm())
     const pageBackdrop = document.getElementById('pageBackdrop');
