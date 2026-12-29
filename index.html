@@ -644,6 +644,9 @@
           brand_style: String(p.brand_style || '').trim(),
           brand_voice: String(p.brand_voice || '').trim(),
           brand_ref_image: String(p.brand_ref_image || '').trim(),
+          fb_scheduled_count: Number(p.fb_scheduled_count || 0),
+          fb_latest_scheduled: String(p.fb_latest_scheduled || '').trim(),
+          fb_checked_at: String(p.fb_checked_at || '').trim(),
           is_custom: !BASE_PAGES.some(b => b.slug === slug),
         });
       }
@@ -1094,18 +1097,30 @@
     }
 
     function getPageLatestInfo(pageName) {
+      const pg = ALL_PAGES.find(x => x.name === pageName);
       const covered = posts
         .filter(p => p.page_name === pageName && (p.status === 'approved' || p.status === 'scheduled') && p.scheduled_time)
         .sort((a, b) => (a.scheduled_time || '').localeCompare(b.scheduled_time || ''));
-      if (!covered.length) return { latestIso: '', nextDate: '' };
-      const latestIso = covered[covered.length - 1].scheduled_time;
+      let latestIso = covered.length ? covered[covered.length - 1].scheduled_time : '';
+      let fromFb = false;
+      const fbIso = pg && pg.fb_latest_scheduled ? String(pg.fb_latest_scheduled).trim() : '';
+      const fbCount = pg ? Number(pg.fb_scheduled_count || 0) : 0;
+      if (fbIso) {
+        const fbMs = new Date(fbIso).getTime();
+        const appMs = latestIso ? new Date(latestIso).getTime() : -1;
+        if (!isNaN(fbMs) && fbMs > appMs) {
+          latestIso = fbIso;
+          fromFb = true;
+        }
+      }
+      if (!latestIso) return { latestIso: '', nextDate: '', fromFb: false, fbCount };
       const d = new Date(latestIso);
-      if (isNaN(d)) return { latestIso, nextDate: '' };
+      if (isNaN(d)) return { latestIso, nextDate: '', fromFb, fbCount };
       const next = new Date(d.getTime() + 24 * 3600 * 1000);
       const nextDate = next.getFullYear() + '-' +
         String(next.getMonth() + 1).padStart(2, '0') + '-' +
         String(next.getDate()).padStart(2, '0');
-      return { latestIso, nextDate };
+      return { latestIso, nextDate, fromFb, fbCount };
     }
 
     function formatShortDay(isoDate) {
@@ -1122,12 +1137,14 @@
         const scheduled = pgPosts.filter(p => p.status === 'scheduled').length;
         const upcoming = approved + scheduled;
         const info = getPageLatestInfo(pg.name);
+        const effUpcoming = Math.max(upcoming, info.fbCount || 0);
         let pillClass = 'pill-green', pillText = '● Ổn định';
-        if (upcoming === 0) { pillClass = 'pill-red'; pillText = '● Hết bài!'; }
-        else if (upcoming <= 2) { pillClass = 'pill-amber'; pillText = '● Sắp hết bài'; }
+        if (effUpcoming === 0) { pillClass = 'pill-red'; pillText = '● Hết bài!'; }
+        else if (effUpcoming <= 2) { pillClass = 'pill-amber'; pillText = '● Sắp hết bài'; }
+        const fbTag = info.fbCount > 0 ? ' <span style="color:#0369a1;font-weight:600">(' + info.fbCount + ' bài hẹn trên FB)</span>' : '';
         const coverageHtml = info.latestIso
           ? '<div style="font-size:12.5px;color:#0f766e;font-weight:600">📅 Có bài tới: ' + formatVNDateTime(info.latestIso) +
-            (info.nextDate ? ' <span style="color:var(--muted);font-weight:500">· viết tiếp từ ' + formatShortDay(info.nextDate) + '</span>' : '') + '</div>'
+            (info.nextDate ? ' <span style="color:var(--muted);font-weight:500">· viết tiếp từ ' + formatShortDay(info.nextDate) + '</span>' : '') + fbTag + '</div>'
           : '<div style="font-size:12.5px;color:#991b1b;font-weight:600">📅 Chưa có bài nào được duyệt / lên lịch</div>';
         const slotsText = (pg.default_times || [pg.default_time || '12:00']).join(' · ');
         const cmtTag = pg.default_comment ? ' · 💬 Kèm bình luận' : ' · Chỉ bài chính';
@@ -2099,6 +2116,9 @@
           name, asset_id: assetId, slug: editSlug, channels,
           default_time: defTime, default_times: slots, default_comment: defComment,
           brand_style: brandStyle, brand_voice: brandVoice, brand_ref_image: brandRefImg,
+          ...(oldPage && oldPage.fb_scheduled_count ? { fb_scheduled_count: oldPage.fb_scheduled_count } : {}),
+          ...(oldPage && oldPage.fb_latest_scheduled ? { fb_latest_scheduled: oldPage.fb_latest_scheduled } : {}),
+          ...(oldPage && oldPage.fb_checked_at ? { fb_checked_at: oldPage.fb_checked_at } : {}),
         };
         const ci = customPages.findIndex(p => (p.slug || slugifyPage(p.name)) === editSlug);
         if (ci >= 0) customPages[ci] = entry;
