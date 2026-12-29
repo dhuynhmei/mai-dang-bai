@@ -200,6 +200,35 @@
     }
     .toast-undo:hover { background: #e5e7eb; }
 
+    .platform-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin: 0 0 14px;
+    }
+    .plat-pill {
+      background: var(--card); color: #374151; border: 1px solid var(--line);
+      padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: .15s ease;
+    }
+    .plat-pill:hover { border-color: #9ca3af; }
+    .plat-pill.active { background: #111827; color: #fff; border-color: #111827; }
+    .plat-pill[data-platform="facebook"].active { background: #1877f2; border-color: #1877f2; }
+    .plat-pill[data-platform="youtube"].active { background: #dc2626; border-color: #dc2626; }
+    .plat-pill[data-platform="tiktok"].active { background: #18181b; border-color: #18181b; }
+    .plat-pill[data-platform="zalo"].active { background: #0068ff; border-color: #0068ff; }
+    .plat-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      vertical-align: middle; margin-left: 6px; letter-spacing: .01em;
+    }
+    .plat-fb { background: #dbeafe; color: #1d4ed8; }
+    .plat-yt { background: #fee2e2; color: #b91c1c; }
+    .plat-tt { background: #f3f4f6; color: #111827; border: 1px solid #d1d5db; }
+    .plat-zl { background: #e0f2fe; color: #0369a1; }
+    .plat-dot {
+      display: inline-block; padding: 1px 6px; border-radius: 6px;
+      font-size: 10.5px; font-weight: 700; margin-right: 4px;
+    }
+
     @media (max-width: 640px) {
       .wrap { padding: 16px 12px 84px; }
       h1 { font-size: 20px; }
@@ -237,6 +266,8 @@
 
     <section class="pages-strip" id="pagesStrip"></section>
 
+    <div class="platform-bar" id="platformBar"></div>
+
     <nav class="tabs">
       <button class="tab active" data-tab="pending">Chờ duyệt</button>
       <button class="tab" data-tab="approved">Đã duyệt</button>
@@ -262,12 +293,23 @@
         <input type="hidden" id="fId" />
         <div class="row2">
           <div>
-            <label for="fPage">Fanpage</label>
+            <label for="fPage">Thương hiệu / Trang</label>
             <select id="fPage">
               <option value="Cộng Đồng KindTech">Cộng Đồng KindTech</option>
               <option value="Huỳnh Mai AI">Huỳnh Mai AI</option>
             </select>
           </div>
+          <div>
+            <label for="fPlatform">Kênh đăng</label>
+            <select id="fPlatform">
+              <option value="facebook">Facebook (tự đăng)</option>
+              <option value="youtube">YouTube (nhắc Telegram / sẵn sàng API)</option>
+              <option value="tiktok">TikTok (nhắc đăng qua Telegram)</option>
+              <option value="zalo">Zalo (nhắc đăng qua Telegram)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2">
           <div>
             <label for="fType">Loại bài</label>
             <select id="fType">
@@ -276,16 +318,17 @@
               <option value="text">Chỉ chữ</option>
             </select>
           </div>
-        </div>
-        <div class="row2">
           <div>
             <label for="fDate">Ngày đăng</label>
             <input type="date" id="fDate" required />
           </div>
+        </div>
+        <div class="row2">
           <div>
             <label for="fTime">Giờ đăng</label>
             <input type="time" id="fTime" required />
           </div>
+          <div></div>
         </div>
         <label for="fMessage">Nội dung bài viết</label>
         <textarea id="fMessage" required placeholder="Nhập nội dung bài viết..."></textarea>
@@ -314,12 +357,23 @@
       <p class="modal-desc">Chọn nhanh nhu cầu → bấm <b>✨ Tạo bài ngay</b> để AI viết ra hiện thẳng vào mục <b>Chờ duyệt</b> trong vài giây (0đ). Hoặc bấm Copy gửi cho chủ kênh (chị Mai) làm kèm ảnh/video.</p>
       <div class="row2">
         <div>
-          <label for="iPage">Fanpage</label>
+          <label for="iPage">Thương hiệu / Trang</label>
           <select id="iPage">
             <option value="Cộng Đồng KindTech">Cộng Đồng KindTech</option>
             <option value="Huỳnh Mai AI">Huỳnh Mai AI</option>
           </select>
         </div>
+        <div>
+          <label for="iPlatform">Kênh đăng</label>
+          <select id="iPlatform">
+            <option value="facebook">Facebook</option>
+            <option value="youtube">YouTube (Shorts / Video)</option>
+            <option value="tiktok">TikTok</option>
+            <option value="zalo">Zalo</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
         <div>
           <label for="iCount">Số bài muốn tạo</label>
           <select id="iCount">
@@ -330,16 +384,17 @@
             <option value="7" selected>7 bài (cả tuần)</option>
           </select>
         </div>
-      </div>
-      <div class="row2">
         <div>
           <label for="iStart">Bắt đầu từ ngày</label>
           <input type="date" id="iStart" value="2027-01-04" />
         </div>
+      </div>
+      <div class="row2">
         <div>
           <label for="iTime">Các khung giờ đăng / ngày</label>
           <input type="text" id="iTime" value="12:00" placeholder="08:30, 12:00, 19:30" />
         </div>
+        <div></div>
       </div>
       <label for="iTheme">Chủ đề tuần mới (tùy chọn)</label>
       <input type="text" id="iTheme" placeholder="Ví dụ: Mẹo AI văn phòng, Chuẩn bị Tết nhẹ nhàng, Nấu ăn..." />
@@ -371,6 +426,13 @@
       <input type="text" id="pName" placeholder="Ví dụ: Shop Hoa Mai" />
       <label for="pAssetId">Page ID Facebook (tùy chọn)</label>
       <input type="text" id="pAssetId" placeholder="Để trống nếu chưa nhớ (hệ thống tự dò theo tên)" />
+      <label style="margin-top:12px">Các kênh đang chạy của thương hiệu này</label>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:#faf7f2;font-size:13.5px">
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-weight:600"><input type="checkbox" class="pChanChk" value="facebook" style="width:auto" checked /> Facebook</label>
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-weight:600"><input type="checkbox" class="pChanChk" value="youtube" style="width:auto" /> YouTube</label>
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-weight:600"><input type="checkbox" class="pChanChk" value="tiktok" style="width:auto" /> TikTok</label>
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-weight:600"><input type="checkbox" class="pChanChk" value="zalo" style="width:auto" /> Zalo</label>
+      </div>
       <label for="pDefaultTime">Các khung giờ đăng mỗi ngày (cách nhau dấu phẩy)</label>
       <input type="text" id="pDefaultTime" value="12:00" placeholder="Ví dụ: 08:30, 12:00, 19:30, 21:00" />
       <div id="pTimeChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
@@ -415,13 +477,25 @@
       <p class="modal-desc">Chọn <b>file kế hoạch</b> (.md / .csv / .json / .txt) hoặc <b>link Google Sheet</b> + <b>thư mục ảnh/video</b>. AI sẽ <b>đọc hiểu, lọc bỏ phần thừa, viết lại thành bài hoàn chỉnh &amp; chọn đúng ảnh</b> rồi hiện danh sách cho bạn tích chọn trước khi lưu!</p>
       <div class="row2">
         <div>
-          <label for="impPage">Gắn cho Fanpage</label>
+          <label for="impPage">Gắn cho Thương hiệu / Trang</label>
           <select id="impPage"></select>
         </div>
+        <div>
+          <label for="impPlatform">Kênh đăng</label>
+          <select id="impPlatform">
+            <option value="facebook">Facebook</option>
+            <option value="youtube">YouTube</option>
+            <option value="tiktok">TikTok</option>
+            <option value="zalo">Zalo</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
         <div>
           <label for="impTime">Các khung giờ đăng / ngày</label>
           <input type="text" id="impTime" value="12:00" placeholder="08:30, 12:00, 19:30" />
         </div>
+        <div></div>
       </div>
       <div class="row2">
         <div>
@@ -537,6 +611,22 @@
     function saveCustomPages(arr) {
       try { localStorage.setItem(PAGES_STORAGE_KEY, JSON.stringify(arr || [])); } catch (e) {}
     }
+    const PLATFORM_KEYS = ['facebook', 'youtube', 'tiktok', 'zalo'];
+    const PLATFORM_META = {
+      facebook: { label: 'Facebook', short: 'FB', cls: 'plat-fb', icon: '📘', auto: true },
+      youtube: { label: 'YouTube', short: 'YT', cls: 'plat-yt', icon: '▶️', auto: false },
+      tiktok: { label: 'TikTok', short: 'TT', cls: 'plat-tt', icon: '🎵', auto: false },
+      zalo: { label: 'Zalo', short: 'ZL', cls: 'plat-zl', icon: '💬', auto: false },
+    };
+    function normPlatform(val) {
+      const k = String(val || 'facebook').trim().toLowerCase();
+      return PLATFORM_META[k] ? k : 'facebook';
+    }
+    function normChannels(arr) {
+      const list = Array.isArray(arr) ? arr.map(normPlatform) : ['facebook'];
+      const uniq = Array.from(new Set(list));
+      return uniq.length ? uniq : ['facebook'];
+    }
     function mergeAllPages(customList) {
       const map = new Map();
       for (const p of [...BASE_PAGES, ...(customList || [])]) {
@@ -547,6 +637,7 @@
           name: String(p.name).trim(),
           asset_id: String(p.asset_id || '').trim(),
           slug,
+          channels: normChannels(p.channels),
           default_time: slots[0],
           default_times: slots,
           default_comment: p.default_comment !== undefined ? !!p.default_comment : (slug === 'kindtech'),
@@ -560,7 +651,10 @@
     }
     let customPages = loadCustomPages();
     let ALL_PAGES = mergeAllPages(customPages);
-    const _pageParam = (new URLSearchParams(window.location.search).get('page') || '').trim().toLowerCase();
+    const _urlParams = new URLSearchParams(window.location.search);
+    const _pageParam = (_urlParams.get('page') || '').trim().toLowerCase();
+    const _platParamRaw = (_urlParams.get('platform') || '').trim().toLowerCase();
+    let activePlatform = PLATFORM_META[_platParamRaw] ? _platParamRaw : 'all';
     let LOCKED_PAGE = _pageParam ? (ALL_PAGES.find(p => p.slug === _pageParam || p.asset_id === _pageParam) || null) : null;
     let PAGES = LOCKED_PAGE ? [LOCKED_PAGE] : ALL_PAGES;
     function refreshPageSelects() {
@@ -784,7 +878,7 @@
       const isHttp = /^https?:/.test(cleanMedia);
       return {
         id: p.id,
-        platform: 'facebook',
+        platform: normPlatform(p.platform),
         page_name: p.page_name,
         asset_id: p.asset_id,
         media_type: p.media_type || (cleanMedia ? 'image' : 'text'),
@@ -796,6 +890,8 @@
         video_url: p.media_type === 'video' ? cleanMedia : '',
         status: uiStatusToGh(p.status),
         ...(p.media_note ? { media_note: p.media_note } : {}),
+        ...(p.reminder_sent ? { reminder_sent: true } : {}),
+        ...(p.reminded_at ? { reminded_at: p.reminded_at } : {}),
       };
     }
     async function ghFetchPagesFile() {
@@ -867,6 +963,7 @@
           }
           mapped.push({
             id: r.id,
+            platform: normPlatform(r.platform),
             page_name: r.page_name,
             asset_id: String(r.asset_id || ''),
             media_type: mtype,
@@ -879,6 +976,8 @@
             scheduled_time: r.scheduled_time || '',
             status: ghStatusToUi(r.status),
             media_note: r.media_note || '',
+            reminder_sent: !!r.reminder_sent,
+            reminded_at: r.reminded_at || '',
           });
         }
         posts = mapped;
@@ -1038,7 +1137,10 @@
             hexDots.map(h => '<span title="' + h + '" style="width:10px;height:10px;border-radius:999px;background:' + h + ';border:1px solid rgba(0,0,0,.15);display:inline-block"></span>').join('') +
             '</span>'
           : ((pg.brand_style || pg.brand_voice || pg.brand_ref_image) ? ' <span style="font-size:11px;color:var(--primary)">· 🎨 Brand Kit</span>' : '');
-        const slotsHtml = '<div style="font-size:12px;color:var(--muted)">⏰ Khung giờ: <strong style="color:#374151">' + escapeHtml(slotsText) + '</strong> (' + (pg.default_times ? pg.default_times.length : 1) + ' bài/ngày)' + cmtTag + brandDotsHtml + '</div>';
+        const chBadges = normChannels(pg.channels)
+          .map(k => '<span class="plat-dot ' + PLATFORM_META[k].cls + '" title="' + PLATFORM_META[k].label + '">' + PLATFORM_META[k].short + '</span>')
+          .join('');
+        const slotsHtml = '<div style="font-size:12px;color:var(--muted)">' + chBadges + ' ⏰ <strong style="color:#374151">' + escapeHtml(slotsText) + '</strong> (' + (pg.default_times ? pg.default_times.length : 1) + ' bài/ngày)' + cmtTag + brandDotsHtml + '</div>';
         const isActive = activePage === pg.name;
         const editPageBtn = LOCKED_PAGE
           ? ''
@@ -1069,16 +1171,44 @@
       });
     }
 
+    function getPagePool() {
+      return LOCKED_PAGE
+        ? posts.filter(p => p.page_name === LOCKED_PAGE.name)
+        : (activePage === 'ALL' ? posts : posts.filter(p => p.page_name === activePage));
+    }
+
+    function renderPlatformBar() {
+      const bar = document.getElementById('platformBar');
+      if (!bar) return;
+      const pool = getPagePool();
+      const counts = { all: pool.length, facebook: 0, youtube: 0, tiktok: 0, zalo: 0 };
+      for (const p of pool) counts[normPlatform(p.platform)]++;
+      const items = [
+        ['all', '🌐 Tất cả kênh', counts.all],
+        ['facebook', '📘 Facebook', counts.facebook],
+        ['youtube', '▶️ YouTube', counts.youtube],
+        ['tiktok', '🎵 TikTok', counts.tiktok],
+        ['zalo', '💬 Zalo', counts.zalo],
+      ];
+      bar.innerHTML = items.map(([key, label, cnt]) =>
+        '<button type="button" class="plat-pill ' + (activePlatform === key ? 'active' : '') + '" data-platform="' + key + '">' +
+        label + ' (' + cnt + ')</button>'
+      ).join('');
+      bar.querySelectorAll('.plat-pill').forEach(btn => {
+        btn.onclick = () => { activePlatform = btn.dataset.platform; render(); };
+      });
+    }
+
     function getVisibleList() {
-      let list = posts.filter(p => LOCKED_PAGE ? p.page_name === LOCKED_PAGE.name : (activePage === 'ALL' || p.page_name === activePage));
+      let list = getPagePool();
+      if (activePlatform !== 'all') list = list.filter(p => normPlatform(p.platform) === activePlatform);
       if (activeTab !== 'all') list = list.filter(p => p.status === activeTab);
       return list.sort((a, b) => (a.scheduled_time || '').localeCompare(b.scheduled_time || ''));
     }
 
     function renderTabs() {
-      const pool = LOCKED_PAGE
-        ? posts.filter(p => p.page_name === LOCKED_PAGE.name)
-        : (activePage === 'ALL' ? posts : posts.filter(p => p.page_name === activePage));
+      let pool = getPagePool();
+      if (activePlatform !== 'all') pool = pool.filter(p => normPlatform(p.platform) === activePlatform);
       const counts = {
         pending: pool.filter(p => p.status === 'pending').length,
         approved: pool.filter(p => p.status === 'approved').length,
@@ -1189,12 +1319,20 @@
         }
 
         const isSelected = p.status === 'pending' && selectedIds.has(p.id);
+        const pKey = normPlatform(p.platform);
+        const pMeta = PLATFORM_META[pKey];
+        const platBadgeHtml = '<span class="plat-badge ' + pMeta.cls + '">' + pMeta.icon + ' ' + pMeta.label + '</span>';
+        const nonFbHintHtml = (!pMeta.auto)
+          ? (p.reminder_sent
+              ? '<div style="font-size:11.5px;color:#065f46;font-weight:600;margin-top:2px">✓ Đã nhắc đăng qua Telegram</div>'
+              : '<div style="font-size:11.5px;color:#4b5563;margin-top:2px">📲 Tới giờ bot Telegram sẽ gửi sẵn nội dung để bạn đăng</div>')
+          : '';
         const selectBoxHtml = p.status === 'pending'
           ? '<input type="checkbox" data-act="toggle_select" data-id="' + escapeHtml(p.id) + '"' + (isSelected ? ' checked' : '') + ' title="Chọn bài này" style="width:18px;height:18px;margin-right:8px;cursor:pointer;accent-color:var(--primary);flex-shrink:0" />'
           : '';
         return '<article class="post-card"' + (isSelected ? ' style="border:2px solid var(--primary)"' : '') + '>' +
-          '<div class="post-top"><div style="display:flex;align-items:center">' + selectBoxHtml + '<div><div class="post-who">' + escapeHtml(p.page_name) + '</div>' +
-          '<div class="post-when">🗓 ' + formatVNDateTime(p.scheduled_time) + '</div></div></div>' +
+          '<div class="post-top"><div style="display:flex;align-items:center">' + selectBoxHtml + '<div><div class="post-who">' + escapeHtml(p.page_name) + platBadgeHtml + '</div>' +
+          '<div class="post-when">🗓 ' + formatVNDateTime(p.scheduled_time) + '</div>' + nonFbHintHtml + '</div></div>' +
           '<span class="alert-pill ' + stClass + '">' + stLabel + '</span></div>' +
           mediaHtml +
           '<div class="post-body">' +
@@ -1316,7 +1454,7 @@
       }
     });
 
-    function render() { renderPages(); renderTabs(); renderGrid(); }
+    function render() { renderPages(); renderPlatformBar(); renderTabs(); renderGrid(); }
 
     function resetBatchDeleteBtn() {
       batchDeleteArmed = false;
@@ -1392,6 +1530,7 @@
       document.getElementById('modalTitle').textContent = item ? 'Chỉnh sửa bài viết' : 'Soạn bài mới';
       document.getElementById('fId').value = item ? item.id : '';
       document.getElementById('fPage').value = item ? item.page_name : (activePage !== 'ALL' ? activePage : PAGES[0].name);
+      document.getElementById('fPlatform').value = item ? normPlatform(item.platform) : (activePlatform !== 'all' ? activePlatform : 'facebook');
       const pgObjForNew = ALL_PAGES.find(x => x.name === document.getElementById('fPage').value);
       document.getElementById('fType').value = item ? item.media_type : 'image';
       document.getElementById('fDate').value = item ? toDatePart(item.scheduled_time) : '2027-01-05';
@@ -1428,6 +1567,7 @@
         (!mediaInput || mediaInput === existing.media_backup || mediaInput === existing.local_file);
       const payload = {
         id: id || ('bai-' + Date.now()),
+        platform: normPlatform(document.getElementById('fPlatform').value),
         page_name: pageName,
         asset_id: pg ? pg.asset_id : '',
         media_type: document.getElementById('fType').value,
@@ -1535,17 +1675,28 @@
       }
       const pgName = document.getElementById('iPage').value;
       const pg = PAGES.find(x => x.name === pgName) || PAGES[0];
+      const iPlatform = normPlatform(document.getElementById('iPlatform').value);
+      const platLabel = PLATFORM_META[iPlatform].label;
       const cnt = Number(document.getElementById('iCount').value) || 3;
       const start = document.getElementById('iStart').value;
       const slots = parseTimeSlots(document.getElementById('iTime').value || pg.default_times || pg.default_time);
       const theme = document.getElementById('iTheme').value.trim() || 'tự gợi ý phù hợp với Fanpage';
       const wantCmt = document.getElementById('iComment').value.indexOf('Có') === 0;
 
+      const platStyleHint = iPlatform === 'youtube'
+        ? '- Kênh YouTube (Shorts/Video): dong dau la tieu de cuon hut (< 70 ky tu), sau do la mo ta ngan gon va hashtag co #Shorts.'
+        : (iPlatform === 'tiktok'
+          ? '- Kênh TikTok: cau dau la hook giat tit 3 giay, noi dung ngan gon sinh dong kich thich binh luan/luu video, 3-5 hashtag TikTok.'
+          : (iPlatform === 'zalo'
+            ? '- Kênh Zalo: giong am ap gan gui, cau ngan de doc tren dien thoai, de chia se cho ban be/khach hang.'
+            : '- Kênh Facebook Fanpage: tu nhien, de ung dung ngay.'));
+
       const sys = [
-        'Ban la tro ly viet bai Facebook Fanpage tieng Viet, giong am ap, tu nhien, thuc dung.',
+        'Ban la tro ly viet bai ' + platLabel + ' tieng Viet, giong am ap, tu nhien, thuc dung.',
         'Tra ve DUY NHAT mot JSON object dung mau:',
         '{"posts":[{"scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"..."}]}',
-        '- Fanpage: "' + pg.name + '".',
+        '- Thuong hieu / Trang: "' + pg.name + '".',
+        platStyleHint,
         '- Tao DUNG ' + cnt + ' bai, bat dau tu ngay ' + start + ' (+07:00).',
         '- Phan bo lan luot vao cac khung gio trong ngay: ' + slots.join(', ') + ' (' + slots.length + ' bai/ngay; het khung gio trong ngay moi sang ngay tiep theo).',
         '- Chu de: ' + theme + '.',
@@ -1586,9 +1737,10 @@
           const fallbackIso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + slot + ':00+07:00';
           return {
             id: 'ai-' + stamp + '-' + (idx + 1),
+            platform: iPlatform,
             page_name: pg.name,
             asset_id: pg.asset_id,
-            media_type: 'text',
+            media_type: (iPlatform === 'youtube' || iPlatform === 'tiktok') ? 'video' : 'text',
             media_preview: '',
             media_poster: '',
             media_backup: '',
@@ -1655,7 +1807,7 @@
         const cleanMedia = isData ? (p.media_backup || p.local_file || '') : (p.media_preview || '');
         return {
           id: p.id,
-          platform: 'facebook',
+          platform: normPlatform(p.platform),
           page_name: p.page_name,
           asset_id: p.asset_id,
           media_type: p.media_type,
@@ -1878,6 +2030,8 @@
       document.getElementById('pEditSlug').value = target ? target.slug : '';
       document.getElementById('pName').value = target ? target.name : '';
       document.getElementById('pAssetId').value = target ? (target.asset_id || '') : '';
+      const activeChs = new Set(normChannels(target ? target.channels : ['facebook']));
+      document.querySelectorAll('.pChanChk').forEach(cb => { cb.checked = activeChs.has(cb.value); });
       document.getElementById('pDefaultTime').value = target
         ? (target.default_times || [target.default_time || '12:00']).join(', ')
         : '08:30, 12:00, 19:30';
@@ -1920,6 +2074,8 @@
       const editSlug = document.getElementById('pEditSlug').value.trim();
       const name = document.getElementById('pName').value.trim();
       const assetId = document.getElementById('pAssetId').value.trim();
+      const pickedChs = Array.from(document.querySelectorAll('.pChanChk:checked')).map(cb => cb.value);
+      const channels = normChannels(pickedChs);
       const slots = parseTimeSlots(document.getElementById('pDefaultTime').value);
       const defTime = slots[0];
       const defComment = !!document.getElementById('pDefaultComment').checked;
@@ -1940,7 +2096,7 @@
       if (editSlug) {
         const oldPage = ALL_PAGES.find(p => p.slug === editSlug);
         const entry = {
-          name, asset_id: assetId, slug: editSlug,
+          name, asset_id: assetId, slug: editSlug, channels,
           default_time: defTime, default_times: slots, default_comment: defComment,
           brand_style: brandStyle, brand_voice: brandVoice, brand_ref_image: brandRefImg,
         };
@@ -1971,7 +2127,7 @@
       }
       const slug = finalSlug;
       const entry = {
-        name, asset_id: assetId, slug,
+        name, asset_id: assetId, slug, channels,
         default_time: defTime, default_times: slots, default_comment: defComment,
         brand_style: brandStyle, brand_voice: brandVoice, brand_ref_image: brandRefImg,
       };
@@ -2550,6 +2706,7 @@
 
           createdPosts.push({
             id: it.id,
+            platform: normPlatform(document.getElementById('impPlatform').value),
             page_name: itemPg.name,
             asset_id: itemPg.asset_id,
             media_type: mediaType,
