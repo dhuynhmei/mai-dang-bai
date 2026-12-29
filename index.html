@@ -341,7 +341,7 @@
       </select>
       <div class="idea-preview" id="ideaPreview"></div>
       <div style="margin-top:10px;padding:9px 12px;border-radius:11px;background:#fff7ed;border:1px solid #fed7aa;font-size:12.5px;color:#9a3412">
-        💡 <b>Lưu ý:</b> Phần <b>viết chữ + Prompt</b> chạy ngay tại đây (0đ). Chỗ <b>vẽ ảnh AI đẹp hoặc làm video</b> không làm miễn phí trên web được → tạo bài xong bạn vào <b>Antigravity</b> nhắn mình làm 0đ gắn vào nhé!
+        💡 <b>Lưu ý:</b> Phần <b>viết chữ + Prompt</b> chạy ngay tại đây (0đ). Cần <b>vẽ ảnh AI / dựng video</b> → lưu bài xong bấm <b>📋 Gửi yêu cầu</b> trên thẻ bài rồi nhắn qua Zalo/Telegram cho <b>chủ kênh (chị Mai)</b> tạo giúp, hoặc tự dán link ảnh/Drive ở nút <b>Sửa</b> nhé!
       </div>
       <div id="ideaGenStatus" style="margin-top:10px;font-size:13px;color:var(--primary);font-weight:600"></div>
       <div class="modal-footer">
@@ -352,11 +352,12 @@
     </div>
   </div>
 
-  <!-- Add New Page Modal -->
+  <!-- Add / Edit / Delete Page Modal -->
   <div class="backdrop" id="pageBackdrop">
     <div class="modal">
-      <h2>＋ Thêm Fanpage mới</h2>
-      <p class="modal-desc">Thêm 1 trang mới vào bảng duyệt (tự lưu chung lên GitHub <code>pages.json</code> nếu đã kết nối để điện thoại &amp; team cùng thấy).</p>
+      <h2 id="pageModalTitle">＋ Thêm Fanpage mới</h2>
+      <p class="modal-desc">Thêm / sửa / xóa trang trong bảng duyệt (tự đồng bộ lên GitHub <code>pages.json</code> nếu đã kết nối để điện thoại &amp; team cùng thấy).</p>
+      <input type="hidden" id="pEditSlug" />
       <label for="pName">Tên Fanpage</label>
       <input type="text" id="pName" placeholder="Ví dụ: Shop Hoa Mai" />
       <div class="row2">
@@ -369,8 +370,10 @@
           <input type="time" id="pDefaultTime" value="12:00" />
         </div>
       </div>
+      <div id="pShareBox" style="display:none;margin-top:12px;padding:9px 12px;border-radius:11px;background:#f8f5ef;border:1px solid var(--line);font-size:12.5px;word-break:break-all"></div>
       <div id="pStatus" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
       <div class="modal-footer">
+        <button type="button" class="btn-delete" id="btnPageDelete" style="margin-right:auto;display:none">🗑 Xóa trang</button>
         <button type="button" class="btn-soft" id="btnPageClose">Đóng</button>
         <button type="button" class="btn-primary" id="btnPageSave">＋ Thêm trang</button>
       </div>
@@ -381,7 +384,7 @@
   <div class="backdrop" id="importBackdrop">
     <div class="modal">
       <h2>📂 Lấy bài &amp; ảnh từ file có sẵn</h2>
-      <p class="modal-desc">Chọn <b>Link Google Sheet</b> hoặc <b>file trên máy (.csv / .json / .txt)</b> + chọn thêm <b>thư mục ảnh/video</b> để tự ghép. Bài nào chưa có ảnh/video phù hợp sẽ ghi rõ để bạn vào <b>Antigravity</b> tạo 0đ!</p>
+      <p class="modal-desc">Chọn <b>Link Google Sheet</b> hoặc <b>file trên máy (.csv / .json / .txt)</b> + chọn thêm <b>thư mục ảnh/video</b> để tự ghép. Bài nào chưa có ảnh/video phù hợp sẽ hiện nút <b>Gửi yêu cầu</b> cho chủ kênh!</p>
       <div class="row2">
         <div>
           <label for="impPage">Gắn cho Fanpage</label>
@@ -401,11 +404,11 @@
       <div id="impFolderNote" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
       <div id="impResult" style="margin-top:12px;font-size:13px"></div>
       <div style="margin-top:10px;padding:9px 12px;border-radius:11px;background:#fff7ed;border:1px solid #fed7aa;font-size:12.5px;color:#9a3412">
-        💡 Nếu bài nào <b>chưa có ảnh phù hợp</b> hoặc cần <b>dựng video</b>, bấm <b>Copy lệnh</b> rồi vào <b>Antigravity</b> dán cho mình làm 0đ nhé!
+        💡 Nếu bài nào <b>chưa có ảnh phù hợp</b> hoặc cần <b>dựng video</b>, bấm <b>📋 Copy yêu cầu</b> rồi gửi qua Zalo/Telegram cho <b>chủ kênh (chị Mai)</b> tạo giúp 0đ (hoặc tự dán link ảnh/Drive ở nút <b>Sửa</b>)!
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-soft" id="btnImportClose" style="margin-right:auto">Đóng</button>
-        <button type="button" class="btn-soft" id="btnImportCopyMissing" style="display:none">📋 Copy lệnh tạo ảnh</button>
+        <button type="button" class="btn-soft" id="btnImportCopyMissing" style="display:none">📋 Copy yêu cầu</button>
         <button type="button" class="btn-primary" id="btnImportRun">📥 Lấy bài vào Chờ duyệt</button>
       </div>
     </div>
@@ -455,21 +458,19 @@
       try { localStorage.setItem(PAGES_STORAGE_KEY, JSON.stringify(arr || [])); } catch (e) {}
     }
     function mergeAllPages(customList) {
-      const seen = new Set();
-      const out = [];
+      const map = new Map();
       for (const p of [...BASE_PAGES, ...(customList || [])]) {
         if (!p || !p.name) continue;
-        const key = String(p.name).trim().toLowerCase();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push({
+        const slug = p.slug || slugifyPage(p.name);
+        map.set(slug, {
           name: String(p.name).trim(),
           asset_id: String(p.asset_id || '').trim(),
-          slug: p.slug || slugifyPage(p.name),
+          slug,
           default_time: p.default_time || '12:00',
+          is_custom: !BASE_PAGES.some(b => b.slug === slug),
         });
       }
-      return out;
+      return Array.from(map.values());
     }
     let customPages = loadCustomPages();
     let ALL_PAGES = mergeAllPages(customPages);
@@ -941,15 +942,26 @@
             (info.nextDate ? ' <span style="color:var(--muted);font-weight:500">· viết tiếp từ ' + formatShortDay(info.nextDate) + '</span>' : '') + '</div>'
           : '<div style="font-size:12.5px;color:#991b1b;font-weight:600">📅 Chưa có bài nào được duyệt / lên lịch</div>';
         const isActive = activePage === pg.name;
+        const editPageBtn = LOCKED_PAGE
+          ? ''
+          : '<button type="button" class="btn-soft" data-edit-page="' + escapeHtml(pg.slug) + '" title="Sửa / Xóa trang" style="padding:4px 8px;font-size:12px;border-radius:8px">✎</button>';
         return '<div class="page-card ' + (isActive ? 'active' : '') + '" data-page="' + escapeHtml(pg.name) + '">' +
           '<div class="page-top"><span class="page-name">' + escapeHtml(pg.name) + '</span>' +
-          '<span class="alert-pill ' + pillClass + '">' + pillText + '</span></div>' +
+          '<div style="display:flex;align-items:center;gap:6px">' +
+          '<span class="alert-pill ' + pillClass + '">' + pillText + '</span>' +
+          editPageBtn + '</div></div>' +
           '<div class="page-counts">' +
             '<span>Chưa duyệt: <strong>' + pending + '</strong></span>' +
             '<span>Đã duyệt: <strong>' + approved + '</strong></span>' +
             '<span>Đã lên lịch: <strong>' + scheduled + '</strong></span>' +
           '</div>' + coverageHtml + '</div>';
       }).join('');
+      strip.querySelectorAll('[data-edit-page]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openPageModal(btn.dataset.editPage);
+        };
+      });
       strip.querySelectorAll('.page-card').forEach(el => {
         el.onclick = () => {
           if (LOCKED_PAGE) { activePage = LOCKED_PAGE.name; render(); return; }
@@ -1018,11 +1030,11 @@
           mediaHtml = '<div class="media-box"><img src="' + escapeHtml(p.media_preview) + '" alt="Ảnh bài viết" loading="lazy" /></div>';
         } else if (p.status === 'pending' && (p.media_note === 'missing_image' || !p.media_preview)) {
           const hintLabel = p.media_note === 'video_needed'
-            ? '🎬 Chưa có video hoàn chỉnh — vào Antigravity để làm/gắn video'
-            : '⚠ Chưa có ảnh phù hợp — vào Antigravity để tạo ảnh 0đ';
+            ? '🎬 Chưa có video — gửi yêu cầu cho chủ kênh (hoặc dán link Drive ở nút Sửa)'
+            : '⚠ Chưa có ảnh — gửi yêu cầu cho chủ kênh tạo ảnh (hoặc dán link ở nút Sửa)';
           mediaHtml = '<div style="margin:0 16px 6px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1px dashed #fdba74;font-size:12.5px;color:#9a3412;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
             '<span>' + hintLabel + '</span>' +
-            '<button type="button" class="btn-soft" style="padding:5px 10px;font-size:12px" data-act="copy_img_req" data-id="' + escapeHtml(p.id) + '">📋 Copy lệnh</button>' +
+            '<button type="button" class="btn-soft" style="padding:5px 10px;font-size:12px" data-act="copy_img_req" data-id="' + escapeHtml(p.id) + '">📋 Gửi yêu cầu</button>' +
           '</div>';
         }
 
@@ -1145,11 +1157,12 @@
       else if (act === 'play') { loadedVideos.add(id); renderGrid(); }
       else if (act === 'copy_img_req') {
         const titleLine = String(item.message || '').split(/\r?\n/).find(x => x.trim()) || item.id;
-        const req = 'Tạo ảnh 1:1 phù hợp (0đ) cho bài "' + item.id + '" (' + titleLine.slice(0, 80) + ') của trang ' + item.page_name + ' trên GitHub và gắn vào mục Chờ duyệt giúp tôi.';
+        const kindTxt = item.media_note === 'video_needed' ? 'video' : 'ảnh 1:1';
+        const req = 'Chị ơi, nhờ tạo giúp em ' + kindTxt + ' cho bài "' + item.id + '" (' + titleLine.slice(0, 80) + ') của trang ' + item.page_name + ' nhé!';
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(req).then(() => toast('Đã copy! Vào Antigravity dán gửi mình làm ảnh 0đ nhé ✨')).catch(() => toast(req, { duration: 6000 }));
+          navigator.clipboard.writeText(req).then(() => toast('Đã copy! Gửi qua Zalo/Telegram cho chủ kênh tạo ảnh/video giúp nhé ✨')).catch(() => toast(req, { duration: 6000 }));
         } else {
-          toast('Vào Antigravity nhắn tạo ảnh cho bài ' + item.id, { duration: 5000 });
+          toast('Gửi yêu cầu tạo ' + kindTxt + ' cho bài ' + item.id + ' tới chủ kênh nhé.', { duration: 5000 });
         }
       }
     });
@@ -1491,23 +1504,76 @@
     document.getElementById('btnRefresh').onclick = () => syncFromGitHub(true);
     document.getElementById('btnRunSchedule').onclick = ghTriggerSchedule;
 
-    // Add New Page modal
+    // Add / Edit / Delete Page modal (zero native confirm())
     const pageBackdrop = document.getElementById('pageBackdrop');
-    document.getElementById('btnAddPage').onclick = () => {
-      document.getElementById('pName').value = '';
-      document.getElementById('pAssetId').value = '';
-      document.getElementById('pDefaultTime').value = '12:00';
-      document.getElementById('pStatus').textContent = '';
+    let pageDeleteArmed = false;
+    let pageDeleteTimer = null;
+    function resetPageDeleteBtn() {
+      pageDeleteArmed = false;
+      if (pageDeleteTimer) clearTimeout(pageDeleteTimer);
+      const delBtn = document.getElementById('btnPageDelete');
+      delBtn.textContent = '🗑 Xóa trang';
+      delBtn.style.background = '';
+      delBtn.style.color = '#b91c1c';
+    }
+    function openPageModal(editSlug) {
+      resetPageDeleteBtn();
+      const target = editSlug ? ALL_PAGES.find(p => p.slug === editSlug) : null;
+      document.getElementById('pageModalTitle').textContent = target ? ('✎ Sửa Fanpage: ' + target.name) : '＋ Thêm Fanpage mới';
+      document.getElementById('pEditSlug').value = target ? target.slug : '';
+      document.getElementById('pName').value = target ? target.name : '';
+      document.getElementById('pAssetId').value = target ? (target.asset_id || '') : '';
+      document.getElementById('pDefaultTime').value = target ? (target.default_time || '12:00') : '12:00';
+      document.getElementById('btnPageSave').textContent = target ? 'Lưu thay đổi' : '＋ Thêm trang';
+      document.getElementById('pStatus').textContent = target && !target.is_custom
+        ? 'Đây là trang mặc định — bạn vẫn sửa tên / Page ID / giờ đăng được.'
+        : '';
+      const shareBox = document.getElementById('pShareBox');
+      if (target) {
+        shareBox.style.display = 'block';
+        shareBox.textContent = 'Link lọc riêng cho team: https://dhuynhmei.github.io/mai-dang-bai/?page=' + target.slug;
+      } else {
+        shareBox.style.display = 'none';
+      }
+      document.getElementById('btnPageDelete').style.display = (target && target.is_custom) ? 'inline-block' : 'none';
       pageBackdrop.classList.add('open');
-    };
-    document.getElementById('btnPageClose').onclick = () => pageBackdrop.classList.remove('open');
-    pageBackdrop.onclick = (e) => { if (e.target === pageBackdrop) pageBackdrop.classList.remove('open'); };
+    }
+    document.getElementById('btnAddPage').onclick = () => openPageModal('');
+    document.getElementById('btnPageClose').onclick = () => { resetPageDeleteBtn(); pageBackdrop.classList.remove('open'); };
+    pageBackdrop.onclick = (e) => { if (e.target === pageBackdrop) { resetPageDeleteBtn(); pageBackdrop.classList.remove('open'); } };
     document.getElementById('btnPageSave').onclick = async () => {
+      const editSlug = document.getElementById('pEditSlug').value.trim();
       const name = document.getElementById('pName').value.trim();
       const assetId = document.getElementById('pAssetId').value.trim();
       const defTime = document.getElementById('pDefaultTime').value || '12:00';
       const st = document.getElementById('pStatus');
       if (!name) { st.textContent = 'Vui lòng nhập Tên Fanpage.'; return; }
+
+      if (editSlug) {
+        const oldPage = ALL_PAGES.find(p => p.slug === editSlug);
+        const entry = { name, asset_id: assetId, slug: editSlug, default_time: defTime };
+        const ci = customPages.findIndex(p => (p.slug || slugifyPage(p.name)) === editSlug);
+        if (ci >= 0) customPages[ci] = entry;
+        else customPages.push(entry);
+        // Cap nhat ten hien thi cac bai dang mang ten cu (neu doi ten)
+        if (oldPage && oldPage.name !== name) {
+          posts.forEach(p => { if (p.page_name === oldPage.name) { p.page_name = name; if (assetId) p.asset_id = assetId; } });
+          savePosts();
+        }
+        saveCustomPages(customPages);
+        refreshPageSelects();
+        activePage = name;
+        render();
+        if (ghToken) {
+          st.textContent = 'Đang lưu thay đổi lên GitHub...';
+          try { await ghSavePagesFile(customPages); } catch (e) {}
+        }
+        resetPageDeleteBtn();
+        pageBackdrop.classList.remove('open');
+        toast('Đã cập nhật trang "' + name + '" ✓');
+        return;
+      }
+
       if (ALL_PAGES.some(p => p.name.toLowerCase() === name.toLowerCase())) {
         st.textContent = 'Trang này đã có sẵn trong danh sách rồi.'; return;
       }
@@ -1522,8 +1588,33 @@
         st.textContent = 'Đang lưu trang mới lên GitHub...';
         try { await ghSavePagesFile(customPages); } catch (e) {}
       }
+      resetPageDeleteBtn();
       pageBackdrop.classList.remove('open');
       toast('Đã thêm trang "' + name + '"! Link riêng: ?page=' + slug, { duration: 5000 });
+    };
+    document.getElementById('btnPageDelete').onclick = async () => {
+      const editSlug = document.getElementById('pEditSlug').value.trim();
+      if (!editSlug) return;
+      const delBtn = document.getElementById('btnPageDelete');
+      if (!pageDeleteArmed) {
+        pageDeleteArmed = true;
+        delBtn.textContent = 'Bấm lần nữa để xóa trang';
+        delBtn.style.background = '#fee2e2';
+        pageDeleteTimer = setTimeout(resetPageDeleteBtn, 4000);
+        return;
+      }
+      const target = ALL_PAGES.find(p => p.slug === editSlug);
+      customPages = customPages.filter(p => (p.slug || slugifyPage(p.name)) !== editSlug);
+      saveCustomPages(customPages);
+      refreshPageSelects();
+      if (target && activePage === target.name) activePage = 'ALL';
+      render();
+      if (ghToken) {
+        try { await ghSavePagesFile(customPages); } catch (e) {}
+      }
+      resetPageDeleteBtn();
+      pageBackdrop.classList.remove('open');
+      toast('Đã xóa trang khỏi bảng duyệt (bài đã lên lịch trên FB giữ nguyên) ✓', { duration: 4500 });
     };
 
     // Import from Existing File / Folder modal
@@ -1551,9 +1642,9 @@
       if (!lastMissingCopyText) return;
       try {
         await navigator.clipboard.writeText(lastMissingCopyText);
-        toast('Đã copy! Vào Antigravity dán gửi mình tạo ảnh/video 0đ nhé ✨');
+        toast('Đã copy! Gửi qua Zalo/Telegram cho chủ kênh (chị Mai) tạo ảnh/video giúp nhé ✨');
       } catch (e) {
-        toast('Hãy vào Antigravity nhắn mình tạo ảnh cho các bài còn thiếu nhé.', { duration: 5000 });
+        toast('Hãy gửi yêu cầu tạo ảnh/video cho các bài còn thiếu tới chủ kênh nhé.', { duration: 5000 });
       }
     };
 
@@ -1813,10 +1904,10 @@
         summary += '✅ Đã nhập <b>' + createdPosts.length + ' bài</b> vào mục <b>Chờ duyệt</b> (đã ghép ảnh/link: <b>' + matchedCount + '</b> bài).</div>';
         if (missingList.length) {
           summary += '<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412">';
-          summary += '⚠ <b>' + missingList.length + ' bài chưa có ảnh phù hợp / cần làm video</b> — bấm <b>Copy lệnh</b> bên dưới rồi vào <b>Antigravity</b> nhắn mình tạo 0đ nhé:<br>' +
+          summary += '⚠ <b>' + missingList.length + ' bài chưa có ảnh phù hợp / cần làm video</b> — bấm <b>Copy yêu cầu</b> gửi qua Zalo/Telegram cho chủ kênh (chị Mai) tạo giúp 0đ:<br>' +
             missingList.slice(0, 6).map(m => '• ' + escapeHtml(m.id) + ' (' + escapeHtml(m.kind) + '): ' + escapeHtml(m.title.slice(0, 50))).join('<br>') +
             (missingList.length > 6 ? '<br>…và ' + (missingList.length - 6) + ' bài nữa.' : '') + '</div>';
-          lastMissingCopyText = 'Tạo ảnh/video phù hợp (0đ) và gắn vào GitHub cho các bài chưa có media trên app:\n' +
+          lastMissingCopyText = 'Chị ơi, nhờ tạo giúp em ảnh/video cho các bài chưa có media trên app nhé:\n' +
             missingList.map(m => '- ' + m.id + ' (' + m.kind + '): ' + m.title.slice(0, 80)).join('\n');
           copyBtn.style.display = 'inline-block';
         }
