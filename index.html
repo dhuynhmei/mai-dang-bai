@@ -474,7 +474,18 @@
   <div class="backdrop" id="importBackdrop">
     <div class="modal">
       <h2>📂 Lấy bài &amp; ảnh từ file có sẵn</h2>
-      <p class="modal-desc">Chọn <b>file kế hoạch</b> (.md / .csv / .json / .txt) hoặc <b>link Google Sheet</b> + <b>thư mục ảnh/video</b>. AI sẽ <b>đọc hiểu, lọc bỏ phần thừa, viết lại thành bài hoàn chỉnh &amp; chọn đúng ảnh</b> rồi hiện danh sách cho bạn tích chọn trước khi lưu!</p>
+      <p class="modal-desc">Hỗ trợ <b>2 chế độ rõ ràng</b>: lấy <b>nguyên văn 100% bài đã viết sẵn</b> (không đụng 1 chữ, có thể đẩy đăng luôn), hoặc nhờ AI đọc lọc ý từ file kế hoạch thô.</p>
+      <div style="margin:10px 0 6px;padding:10px 12px;border-radius:12px;background:#f8f5ef;border:1px solid var(--line)">
+        <label for="impMode" style="margin:0 0 5px;color:#0f766e">Chế độ nhập bài</label>
+        <select id="impMode">
+          <option value="exact">📄 Giữ nguyên 100% nội dung có sẵn (lấy đúng nguồn &amp; đăng, không sửa)</option>
+          <option value="ai" selected>✨ Nhờ AI đọc ý, lọc &amp; viết lại thành bài hoàn chỉnh (0đ)</option>
+        </select>
+        <label id="impAutoPublishWrap" style="display:none;align-items:center;gap:8px;margin:9px 0 0;font-weight:600;color:#065f46;cursor:pointer">
+          <input type="checkbox" id="impAutoPublish" style="width:auto" />
+          <span>🚀 Duyệt &amp; đẩy lên lịch đăng luôn (không cần qua Chờ duyệt)</span>
+        </label>
+      </div>
       <div class="row2">
         <div>
           <label for="impPage">Gắn cho Thương hiệu / Trang</label>
@@ -501,6 +512,7 @@
         <div>
           <label for="impCount">Số bài muốn chọn lọc</label>
           <select id="impCount">
+            <option value="0">Tất cả bài trong file</option>
             <option value="3">3 bài</option>
             <option value="5" selected>5 bài</option>
             <option value="7">7 bài</option>
@@ -513,7 +525,7 @@
           <input type="date" id="impStart" />
         </div>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600;cursor:pointer">
+      <label id="impUseAiWrap" style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600;cursor:pointer">
         <input type="checkbox" id="impUseAi" checked style="width:auto" />
         <span>✨ Nhờ AI lọc ý, viết lại thành bài hoàn chỉnh &amp; tự ghép đúng ảnh (0đ)</span>
       </label>
@@ -2577,9 +2589,11 @@
           }
         }
 
-        const maxCount = Number(document.getElementById('impCount').value) || 5;
+        const impMode = (document.getElementById('impMode') && document.getElementById('impMode').value) || 'ai';
+        const maxCountRaw = Number(document.getElementById('impCount').value);
+        const maxCount = (impMode === 'exact' && maxCountRaw === 0) ? 0 : (maxCountRaw || 5);
         const startDate = document.getElementById('impStart').value || '';
-        const useAi = document.getElementById('impUseAi').checked;
+        const useAi = impMode === 'ai' && document.getElementById('impUseAi').checked;
         let rawItems = [];
 
         if (useAi && geminiKey) {
@@ -2640,8 +2654,9 @@
               };
             }).filter(Boolean);
           }
-          // Gioi han so bai toi da + ghep file anh theo ten
-          rawItems = rawItems.slice(0, maxCount).map(it => ({
+          // Lay tat ca (neu chon 0) hoac gioi han so bai + ghep file anh theo ten
+          const sliced = maxCount > 0 ? rawItems.slice(0, maxCount) : rawItems;
+          rawItems = sliced.map(it => ({
             ...it,
             matched_file_obj: (!it.media_url) ? matchMediaFromFolder(it, mediaFiles) : null,
           }));
@@ -2651,9 +2666,10 @@
 
         pendingImportCandidates = rawItems;
         pendingImportPg = pg;
+        const exactModeLabel = impMode === 'exact' ? ' (giữ nguyên 100% nội dung gốc)' : (useAi && geminiKey ? ' (đã biên tập hoàn chỉnh bằng AI)' : '');
         resEl.innerHTML = '<div style="padding:9px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46">' +
-          '✅ Đã lọc được <b>' + rawItems.length + ' bài</b>' + (useAi && geminiKey ? ' (đã biên tập hoàn chỉnh bằng AI)' : '') +
-          ' — bỏ tích bài nào không ưng rồi bấm <b>Lưu bài đã chọn</b> bên dưới!</div>';
+          '✅ Đã lấy được <b>' + rawItems.length + ' bài</b>' + exactModeLabel +
+          ' — kiểm tra nhanh rồi bấm <b>Lưu bài đã chọn</b> bên dưới!</div>';
         renderImportPreview();
       } catch (err) {
         const emsg = String(err && err.message || err);
@@ -2724,6 +2740,7 @@
             missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'ảnh' });
           }
 
+          const autoPub = !!(document.getElementById('impMode') && document.getElementById('impMode').value === 'exact' && document.getElementById('impAutoPublish') && document.getElementById('impAutoPublish').checked);
           createdPosts.push({
             id: it.id,
             platform: normPlatform(document.getElementById('impPlatform').value),
@@ -2738,12 +2755,13 @@
             message: it.message,
             first_comment: it.first_comment || '',
             scheduled_time: it.scheduled_time,
-            status: 'pending',
+            status: autoPub ? 'approved' : 'pending',
           });
         }
 
+        const didAutoPub = createdPosts.some(p => p.status === 'approved');
         posts = [...createdPosts, ...posts];
-        activeTab = 'pending';
+        activeTab = didAutoPub ? 'approved' : 'pending';
         activePage = pg.name;
         savePosts();
         render();
@@ -2751,14 +2769,17 @@
           await ghMutatePosts(arr => {
             const existIds = new Set(arr.map(x => x.id));
             createdPosts.forEach(p => { if (!existIds.has(p.id)) arr.push(toGhPostObject(p)); });
-          }, 'Import ' + createdPosts.length + ' curated draft(s)').catch(() => {});
+          }, (didAutoPub ? 'Import & approve ' : 'Import ') + createdPosts.length + ' post(s)').catch(() => {});
+          if (didAutoPub) await ghTriggerSchedule();
         }
         resetImportPreview();
         importBackdrop.classList.remove('open');
         toast(
-          missingList.length
-            ? ('✅ Đã lưu ' + createdPosts.length + ' bài (' + matchedCount + ' có ảnh, ' + missingList.length + ' bài thiếu ảnh/video)')
-            : ('✅ Đã lưu ' + createdPosts.length + ' bài hoàn chỉnh kèm ảnh vào Chờ duyệt!'),
+          didAutoPub
+            ? ('🚀 Đã lấy nguyên văn & đẩy lên lịch ' + createdPosts.length + ' bài!')
+            : (missingList.length
+              ? ('✅ Đã lưu ' + createdPosts.length + ' bài (' + matchedCount + ' có ảnh, ' + missingList.length + ' bài thiếu ảnh/video)')
+              : ('✅ Đã lưu ' + createdPosts.length + ' bài hoàn chỉnh kèm ảnh vào Chờ duyệt!')),
           { duration: 5000 }
         );
       } catch (err) {
@@ -2770,6 +2791,27 @@
         updateImportConfirmLabel();
       }
     };
+
+    const impModeSel = document.getElementById('impMode');
+    function syncImportModeUI() {
+      if (!impModeSel) return;
+      const isExact = impModeSel.value === 'exact';
+      const autoWrap = document.getElementById('impAutoPublishWrap');
+      const useAiWrap = document.getElementById('impUseAiWrap');
+      const useAiChk = document.getElementById('impUseAi');
+      const countSel = document.getElementById('impCount');
+      const btnRun = document.getElementById('btnImportRun');
+      if (autoWrap) autoWrap.style.display = isExact ? 'flex' : 'none';
+      if (useAiWrap) useAiWrap.style.display = isExact ? 'none' : 'flex';
+      if (useAiChk) useAiChk.checked = !isExact;
+      if (countSel && isExact) countSel.value = '0';
+      if (countSel && !isExact && countSel.value === '0') countSel.value = '5';
+      if (btnRun) btnRun.textContent = isExact ? '📄 Lấy nguyên văn bài' : '🔍 Đọc & Chọn bài';
+    }
+    if (impModeSel) {
+      impModeSel.addEventListener('change', syncImportModeUI);
+      syncImportModeUI();
+    }
 
     refreshPageSelects();
     updateSyncUI('idle');
