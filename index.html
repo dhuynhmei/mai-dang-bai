@@ -1321,10 +1321,15 @@
           }
         } else if (p.media_type === 'image' && p.media_preview) {
           mediaHtml = '<div class="media-box"><img src="' + escapeHtml(p.media_preview) + '" alt="Ảnh bài viết" loading="lazy" /></div>';
-        } else if (p.status === 'pending' && (p.media_note === 'missing_image' || !p.media_preview)) {
-          const hintLabel = p.media_note === 'video_needed'
-            ? '🎬 Chưa có video — gửi yêu cầu cho chủ kênh (hoặc dán link Drive ở nút Sửa)'
-            : '⚠ Chưa có ảnh — gửi yêu cầu cho chủ kênh tạo ảnh (hoặc dán link ở nút Sửa)';
+        } else if (p.status === 'pending' && (p.media_note || !p.media_preview)) {
+          const rawNote = String(p.media_note || '');
+          const isCustomSuggest = rawNote.startsWith('suggest:');
+          const suggestText = isCustomSuggest ? rawNote.slice(8).trim() : '';
+          const hintLabel = isCustomSuggest
+            ? ('🎨 Chưa có ảnh/video phù hợp — gợi ý: ' + escapeHtml(suggestText))
+            : (rawNote === 'video_needed'
+                ? '🎬 Chưa có video — gửi yêu cầu cho chủ kênh (hoặc dán link Drive ở nút Sửa)'
+                : '⚠ Chưa có ảnh — gửi yêu cầu cho chủ kênh tạo ảnh (hoặc dán link ở nút Sửa)');
           mediaHtml = '<div style="margin:0 16px 6px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1px dashed #fdba74;font-size:12.5px;color:#9a3412;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
             '<span>' + hintLabel + '</span>' +
             '<button type="button" class="btn-soft" style="padding:5px 10px;font-size:12px" data-act="copy_img_req" data-id="' + escapeHtml(p.id) + '">📋 Gửi yêu cầu</button>' +
@@ -1470,11 +1475,14 @@
       else if (act === 'play') { loadedVideos.add(id); renderGrid(); }
       else if (act === 'copy_img_req') {
         const titleLine = String(item.message || '').split(/\r?\n/).find(x => x.trim()) || item.id;
-        const kindTxt = item.media_note === 'video_needed' ? 'video' : 'ảnh 1:1';
+        const rawNote = String(item.media_note || '');
+        const isSuggest = rawNote.startsWith('suggest:');
+        const suggestLine = isSuggest ? ('\nGợi ý nội dung ảnh/video: ' + rawNote.slice(8).trim()) : '';
+        const kindTxt = (rawNote === 'video_needed' || /video|clip|reel|shorts/i.test(rawNote)) ? 'video' : 'ảnh 1:1';
         const pgInfo = ALL_PAGES.find(x => x.name === item.page_name);
         const brandLine = (pgInfo && pgInfo.brand_style) ? ('\nTông màu / phong cách: ' + pgInfo.brand_style) : '';
         const refLine = (pgInfo && pgInfo.brand_ref_image) ? ('\nẢnh bảng màu mẫu: ' + pgInfo.brand_ref_image) : '';
-        const req = 'Chị ơi, nhờ tạo giúp em ' + kindTxt + ' cho bài "' + item.id + '" (' + titleLine.slice(0, 80) + ') của trang ' + item.page_name + ' nhé!' + brandLine + refLine;
+        const req = 'Chị ơi, nhờ tạo giúp em ' + kindTxt + ' cho bài "' + item.id + '" (' + titleLine.slice(0, 80) + ') của trang ' + item.page_name + ' nhé!' + suggestLine + brandLine + refLine;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(req).then(() => toast('Đã copy (kèm sẵn tông màu thương hiệu)! Gửi Zalo/Telegram cho chủ kênh nhé ✨')).catch(() => toast(req, { duration: 6000 }));
         } else {
@@ -2235,12 +2243,16 @@
               ? ('<span style="color:#065f46;font-weight:600">🔗 Link media có sẵn</span>')
               : '<span style="color:#9a3412;font-weight:600">⚠ Chưa có ảnh phù hợp</span>');
         const snippet = escapeHtml(String(it.message || '').replace(/\n+/g, ' ').slice(0, 115));
+        const suggestHtml = (!it.matched_file_obj && !it.media_url && it.media_suggestion)
+          ? '<div style="margin-top:4px;padding:5px 8px;border-radius:8px;background:#fff7ed;border:1px dashed #fdba74;font-size:11.5px;color:#9a3412">💡 <b>Gợi ý tạo:</b> ' + escapeHtml(it.media_suggestion) + '</div>'
+          : '';
         return '<label style="display:flex;gap:10px;align-items:flex-start;padding:9px;margin:0 0 6px;background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:400">' +
           '<input type="checkbox" data-imp-idx="' + idx + '" checked style="width:auto;margin-top:4px" />' +
           '<div style="flex:1;min-width:0">' +
             '<div style="font-weight:700;font-size:13px;color:var(--text)">' + escapeHtml(it.title || ('Bài ' + (idx + 1))) + '</div>' +
             '<div style="font-size:12px;color:var(--muted);margin:2px 0">🗓 ' + formatVNDateTime(it.scheduled_time) + ' · ' + mediaBadge + '</div>' +
             '<div style="font-size:12.5px;color:#4b5563">' + snippet + '...</div>' +
+            suggestHtml +
           '</div></label>';
       }).join('');
       pv.style.display = 'block';
@@ -2270,10 +2282,10 @@
           ? 'Trang nay CO dang binh luan dau tien (first_comment) -> hay viet them 1 cau hoi/prompt/goi y ngan gon de tha duoi binh luan.'
           : 'Trang nay KHONG dung binh luan dau tien -> bat buoc de "first_comment": "".'),
         fileNames.length
-          ? ('Danh sach file anh/video CO SAN trong thu muc:\n' + fileNames.map(n => '- ' + n).join('\n') + '\nVoi moi bai, neu co file THUC SU PHU HOP voi noi dung bai thi ghi dung y het ten file vao "matched_file"; neu KHONG co file nao phu hop thi de "matched_file": "". TUYET DOI khong gan bua.')
-          : 'Khong co thu muc anh/video nao -> de "matched_file": "".',
+          ? ('Danh sach file anh/video CO SAN trong thu muc:\n' + fileNames.map(n => '- ' + n).join('\n') + '\nVoi moi bai, neu co file THUC SU PHU HOP voi noi dung bai thi ghi dung y het ten file vao "matched_file" va de "media_suggestion": ""; neu KHONG co file nao phu hop thi de "matched_file": "" VA ghi goi y cu the 1-2 cau ngan bang tieng Viet vao "media_suggestion" (vd: "Ảnh vuông 1:1 chụp ..." hoac "Video dọc 15s quay ...") theo phong cach: ' + (pg.brand_style || 'tu nhien, sach dep, phu hop thuong hieu') + '. TUYET DOI khong gan bua file.')
+          : ('Khong co thu muc anh/video nao -> de "matched_file": "" VA luon ghi goi y cu the 1-2 cau ngan bang tieng Viet vao "media_suggestion" (vd: "Ảnh vuông 1:1 chụp ..." hoac "Video dọc 15s quay ...") theo phong cach: ' + (pg.brand_style || 'tu nhien, sach dep, phu hop thuong hieu') + '.'),
         'Tra ve DUY NHAT mot JSON object dung mau:',
-        '{"posts":[{"title":"...","scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"...","matched_file":""}]}',
+        '{"posts":[{"title":"...","scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"...","matched_file":"","media_suggestion":""}]}',
       ].filter(Boolean).join('\n');
 
       const userContent = rawText.slice(0, 32000);
@@ -2314,6 +2326,7 @@
           scheduled_time: fallbackIso,
           media_url: '',
           matched_file_obj: fileObj || null,
+          media_suggestion: String(it.media_suggestion || '').trim(),
           page_name: pg.name,
         };
       });
@@ -2333,7 +2346,9 @@
           document.getElementById('impStart').value = tm.getFullYear() + '-' + String(tm.getMonth() + 1).padStart(2, '0') + '-' + String(tm.getDate()).padStart(2, '0');
         }
       }
-      document.getElementById('impUseAi').checked = !!geminiKey;
+      const impModeEl = document.getElementById('impMode');
+      if (impModeEl) { impModeEl.value = geminiKey ? 'ai' : 'exact'; syncImportModeUI(); }
+      else { document.getElementById('impUseAi').checked = !!geminiKey; }
       document.getElementById('impResult').innerHTML = '';
       document.getElementById('impFolderNote').textContent = '';
       document.getElementById('btnImportCopyMissing').style.display = 'none';
@@ -2736,8 +2751,8 @@
             }
           } else {
             mediaType = 'text';
-            mediaNote = 'missing_image';
-            missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'ảnh' });
+            mediaNote = it.media_suggestion ? ('suggest:' + it.media_suggestion) : 'missing_image';
+            missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: it.media_suggestion || 'ảnh' });
           }
 
           const autoPub = !!(document.getElementById('impMode') && document.getElementById('impMode').value === 'exact' && document.getElementById('impAutoPublish') && document.getElementById('impAutoPublish').checked);
