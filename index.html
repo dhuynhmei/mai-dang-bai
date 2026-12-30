@@ -480,8 +480,9 @@
       <div style="margin:10px 0 6px;padding:10px 12px;border-radius:12px;background:#f8f5ef;border:1px solid var(--line)">
         <label for="impMode" style="margin:0 0 5px;color:#0f766e">Chế độ nhập bài</label>
         <select id="impMode">
-          <option value="exact">📄 Giữ nguyên 100% nội dung có sẵn (lấy đúng nguồn &amp; đăng, không sửa)</option>
-          <option value="ai" selected>✨ Nhờ AI đọc ý, lọc &amp; viết lại thành bài hoàn chỉnh (0đ)</option>
+          <option value="exact">📄 Giữ nguyên theo mẫu (CSV/JSON/Caption:, không dùng AI)</option>
+          <option value="extract">🧠 AI tự tách caption gốc &amp; ghép file (không viết lại — mọi kiểu file!)</option>
+          <option value="ai" selected>✨ AI đọc ý, xáo trộn &amp; viết lại thành bài hoàn chỉnh (0đ)</option>
         </select>
         <label id="impAutoPublishWrap" style="display:none;align-items:center;gap:8px;margin:9px 0 0;font-weight:600;color:#065f46;cursor:pointer">
           <input type="checkbox" id="impAutoPublish" style="width:auto" />
@@ -2325,13 +2326,27 @@
       updateImportConfirmLabel();
     }
 
-    async function curatePlanWithGemini(rawText, pg, count, startDate, slots, mediaFiles) {
+    async function curatePlanWithGemini(rawText, pg, count, startDate, slots, mediaFiles, aiMode) {
+      const isExtract = aiMode === 'extract';
       const fileNames = mediaFiles.map(f => f.name);
       const existingSnippets = posts
         .filter(p => p.page_name === pg.name)
         .slice(0, 15)
         .map(p => '- ' + String(p.message || '').replace(/\s+/g, ' ').slice(0, 70));
-      const sys = [
+      const sys = isExtract ? [
+        'Ban la cong cu TACH DU LIEU CHINH XAC cho quan tri vien noi dung tieng Viet.',
+        'NHIEM VU DUY NHAT: Doc tai lieu (bat ky dinh dang nao: danh so, bang, ghi chu roi, tin nhan copy...) va TACH DUNG ' + (count > 0 ? ('toi da ' + count + ' bai') : 'TAT CA cac bai co trong tai lieu') + '.',
+        'QUY TAC BAT BUOC #1: GIU NGUYEN VAN 100% noi dung caption & hashtag cua tac gia vao "message" (gop caption + 1 dong trong + hashtag). TUYET DOI KHONG viet lai, KHONG them bot y, KHONG sang tac, KHONG doi giong van! Chi sua loi go khoang trang vo tinh ben trong hashtag neu co (vd "#dauda day" -> "#daudaday").',
+        'QUY TAC BAT BUOC #2: LOAI BO hoan toan ghi chu dung video/san xuat noi bo (vd: bia, cat logo giay thu may, do dai giay, nen cuoi, dua dai chu, muc luc, huong dan noi bo).',
+        'QUY TAC BAT BUOC #3: Neu co binh luan dau tien / prompt / ghi chu ghim binh luan thi dua vao "first_comment", khong co thi de "".',
+        'Fanpage: "' + pg.name + '".',
+        'Bat dau tu ngay ' + startDate + ' (+07:00), phan bo deu vao cac khung gio: ' + slots.join(', ') + ' (neu trong tai lieu co san ngay/gio cu the cho bai thi giu nguyen).',
+        fileNames.length
+          ? ('Danh sach file anh/video CO SAN trong thu muc:\n' + fileNames.map(n => '- ' + n).join('\n') + '\nVoi moi bai, neu trong bai co nhac ten file hoac co file THUC SU KHOP noi dung thi ghi dung y het ten file vao "matched_file" va de "media_suggestion": ""; neu KHONG co file phu hop thi de "matched_file": "" va ghi goi y 1 cau ngan tao anh/video vao "media_suggestion".')
+          : 'Khong co thu muc anh/video nao -> neu bai co nhac ten file anh/video cu the (vd ten.mp4) thi ghi ten do vao "media_file"; de "matched_file": "".',
+        'Tra ve DUY NHAT mot JSON object dung mau:',
+        '{"posts":[{"title":"...","scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"...","matched_file":"","media_file":"","media_suggestion":""}]}',
+      ].filter(Boolean).join('\n') : [
         'Ban la bien tap vien noi dung Facebook chuyen nghiep, tieng Viet tu nhien, am ap, thuc dung.',
         'Nhiem vu: Doc file ke hoach / ghi chu ben duoi va BAT BUOC TRA VE DUNG ' + count + ' bai dang trong mang "posts" (KHONG DUOC tra it hon ' + count + ' bai!).',
         'BO QUA muc luc, quy tac, checklist noi bo, tieu de rong va dau "...".',
@@ -2352,6 +2367,9 @@
       ].filter(Boolean).join('\n');
 
       const userContent = rawText.slice(0, 32000);
+      const userPrompt = isExtract
+        ? ('Hay tach chinh xac (KHONG viet lai) ' + (count > 0 ? ('toi da ' + count + ' bai') : 'TAT CA cac bai') + ' tu tai lieu sau:\n\n' + userContent)
+        : ('Hay chon loc, phat trien va bien tap DU ' + count + ' bai dang hoan chinh (khong duoc it hon ' + count + ' bai) tu tai lieu sau:\n\n' + userContent);
       const res = await fetch(
         'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(geminiKey),
         {
@@ -2359,8 +2377,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             system_instruction: { parts: [{ text: sys }] },
-            contents: [{ role: 'user', parts: [{ text: 'Hay chon loc, phat trien va bien tap DU ' + count + ' bai dang hoan chinh (khong duoc it hon ' + count + ' bai) tu tai lieu sau:\n\n' + userContent }] }],
-            generationConfig: { temperature: 0.75, maxOutputTokens: 8192, responseMimeType: 'application/json' },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig: { temperature: isExtract ? 0.1 : 0.75, maxOutputTokens: 8192, responseMimeType: 'application/json' },
           }),
         }
       );
@@ -2374,20 +2392,22 @@
 
       const stamp = Date.now().toString(36);
       const baseDay = new Date((startDate || '2026-12-30') + 'T00:00:00+07:00');
-      return arr.slice(0, count).map((it, idx) => {
+      const outArr = (count > 0) ? arr.slice(0, count) : arr;
+      return outArr.map((it, idx) => {
         const dayOffset = Math.floor(idx / slots.length);
         const slot = slots[idx % slots.length];
         const d = new Date(baseDay.getTime() + dayOffset * 24 * 3600 * 1000);
         const fallbackIso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + slot + ':00+07:00';
-        const wanted = String(it.matched_file || '').trim().toLowerCase();
+        const wanted = String(it.matched_file || it.media_file || '').trim().toLowerCase();
         const fileObj = wanted ? mediaFiles.find(f => f.name.toLowerCase() === wanted || f.name.toLowerCase().includes(wanted)) : null;
         return {
           id: 'imp-' + stamp + '-' + (idx + 1),
           title: String(it.title || '').trim(),
           message: String(it.message || '').trim(),
           first_comment: String(it.first_comment || '').trim(),
-          scheduled_time: fallbackIso,
+          scheduled_time: (isExtract && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(it.scheduled_time || ''))) ? String(it.scheduled_time) : fallbackIso,
           media_url: '',
+          media_file: String(it.media_file || it.matched_file || '').trim(),
           matched_file_obj: fileObj || null,
           media_suggestion: String(it.media_suggestion || '').trim(),
           page_name: pg.name,
@@ -2736,15 +2756,20 @@
 
         const impMode = (document.getElementById('impMode') && document.getElementById('impMode').value) || 'ai';
         const maxCountRaw = Number(document.getElementById('impCount').value);
-        const maxCount = (impMode === 'exact' && maxCountRaw === 0) ? 0 : (maxCountRaw || 5);
+        const maxCount = ((impMode === 'exact' || impMode === 'extract') && maxCountRaw === 0) ? 0 : (maxCountRaw || 5);
         const startDate = document.getElementById('impStart').value || '';
-        const useAi = impMode === 'ai' && document.getElementById('impUseAi').checked;
+        const useAi = (impMode === 'extract') || (impMode === 'ai' && document.getElementById('impUseAi').checked);
         let rawItems = [];
 
+        if (impMode === 'extract' && !geminiKey) {
+          throw new Error('Chế độ "AI tự tách caption gốc" cần mã Gemini API Key (0đ) trong nút ⚙ Kết nối. Nếu chưa có key, chị chuyển sang chế độ "Giữ nguyên theo mẫu" nhé!');
+        }
         if (useAi && geminiKey) {
-          btn.textContent = '✨ AI đang đọc & chọn lọc...';
-          resEl.textContent = 'AI đang đọc kế hoạch, bỏ phần thừa, viết lại ' + maxCount + ' bài hoàn chỉnh & dò ' + mediaFiles.length + ' file ảnh/video...';
-          rawItems = await curatePlanWithGemini(rawText, pg, maxCount, startDate, impSlots, mediaFiles);
+          btn.textContent = impMode === 'extract' ? '🧠 AI đang tách caption gốc...' : '✨ AI đang đọc & chọn lọc...';
+          resEl.textContent = impMode === 'extract'
+            ? ('AI đang tách đúng caption gốc, bỏ ghi chú nội bộ & dò ' + mediaFiles.length + ' file ảnh/video...')
+            : ('AI đang đọc kế hoạch, bỏ phần thừa, viết lại ' + maxCount + ' bài hoàn chỉnh & dò ' + mediaFiles.length + ' file ảnh/video...');
+          rawItems = await curatePlanWithGemini(rawText, pg, maxCount, startDate, impSlots, mediaFiles, impMode);
         } else {
           if (fileExt === 'md' || fileExt === 'markdown') {
             rawItems = /^\s*\d+[\.\)]\s+.*(?:caption|\.mp4|\.mov|\.jpg|\.png)/im.test(rawText)
@@ -2807,7 +2832,11 @@
 
         pendingImportCandidates = rawItems;
         pendingImportPg = pg;
-        const exactModeLabel = impMode === 'exact' ? ' (giữ nguyên 100% nội dung gốc)' : (useAi && geminiKey ? ' (đã biên tập hoàn chỉnh bằng AI)' : '');
+        const exactModeLabel = impMode === 'exact'
+          ? ' (giữ nguyên theo mẫu)'
+          : (impMode === 'extract'
+              ? ' (AI đã tách đúng caption gốc, không viết lại!)'
+              : (useAi && geminiKey ? ' (đã biên tập hoàn chỉnh bằng AI)' : ''));
         resEl.innerHTML = '<div style="padding:9px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46">' +
           '✅ Đã lấy được <b>' + rawItems.length + ' bài</b>' + exactModeLabel +
           ' — kiểm tra nhanh rồi bấm <b>Lưu bài đã chọn</b> bên dưới!</div>';
@@ -2883,7 +2912,8 @@
             missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: it.media_suggestion || 'ảnh' });
           }
 
-          const autoPub = !!(document.getElementById('impMode') && document.getElementById('impMode').value === 'exact' && document.getElementById('impAutoPublish') && document.getElementById('impAutoPublish').checked);
+          const curImpMode = (document.getElementById('impMode') && document.getElementById('impMode').value) || 'ai';
+          const autoPub = !!((curImpMode === 'exact' || curImpMode === 'extract') && document.getElementById('impAutoPublish') && document.getElementById('impAutoPublish').checked);
           createdPosts.push({
             id: it.id,
             platform: normPlatform(document.getElementById('impPlatform').value),
@@ -2938,18 +2968,20 @@
     const impModeSel = document.getElementById('impMode');
     function syncImportModeUI() {
       if (!impModeSel) return;
-      const isExact = impModeSel.value === 'exact';
+      const modeVal = impModeSel.value;
+      const isExact = modeVal === 'exact';
+      const isExtract = modeVal === 'extract';
       const autoWrap = document.getElementById('impAutoPublishWrap');
       const useAiWrap = document.getElementById('impUseAiWrap');
       const useAiChk = document.getElementById('impUseAi');
       const countSel = document.getElementById('impCount');
       const btnRun = document.getElementById('btnImportRun');
-      if (autoWrap) autoWrap.style.display = isExact ? 'flex' : 'none';
-      if (useAiWrap) useAiWrap.style.display = isExact ? 'none' : 'flex';
+      if (autoWrap) autoWrap.style.display = (isExact || isExtract) ? 'flex' : 'none';
+      if (useAiWrap) useAiWrap.style.display = (isExact || isExtract) ? 'none' : 'flex';
       if (useAiChk) useAiChk.checked = !isExact;
-      if (countSel && isExact) countSel.value = '0';
-      if (countSel && !isExact && countSel.value === '0') countSel.value = '5';
-      if (btnRun) btnRun.textContent = isExact ? '📄 Lấy nguyên văn bài' : '🔍 Đọc & Chọn bài';
+      if (countSel && (isExact || isExtract)) countSel.value = '0';
+      if (countSel && !isExact && !isExtract && countSel.value === '0') countSel.value = '5';
+      if (btnRun) btnRun.textContent = isExact ? '📄 Lấy theo mẫu' : (isExtract ? '🧠 Tách caption gốc' : '🔍 Đọc & Chọn bài');
     }
     if (impModeSel) {
       impModeSel.addEventListener('change', syncImportModeUI);
