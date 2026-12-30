@@ -1325,11 +1325,13 @@
           const rawNote = String(p.media_note || '');
           const isCustomSuggest = rawNote.startsWith('suggest:');
           const suggestText = isCustomSuggest ? rawNote.slice(8).trim() : '';
-          const hintLabel = isCustomSuggest
-            ? ('🎨 Chưa có ảnh/video phù hợp — gợi ý: ' + escapeHtml(suggestText))
-            : (rawNote === 'video_needed'
-                ? '🎬 Chưa có video — gửi yêu cầu cho chủ kênh (hoặc dán link Drive ở nút Sửa)'
-                : '⚠ Chưa có ảnh — gửi yêu cầu cho chủ kênh tạo ảnh (hoặc dán link ở nút Sửa)');
+          const hintLabel = rawNote.startsWith('video_file:')
+            ? ('🎬 Đã ghép file video: <b>' + escapeHtml(rawNote.slice(11)) + '</b> — dán link Drive vào nút <b>Sửa</b> để tự động đăng!')
+            : (isCustomSuggest
+                ? ('🎨 Chưa có ảnh/video phù hợp — gợi ý: ' + escapeHtml(suggestText))
+                : (rawNote === 'video_needed'
+                    ? '🎬 Chưa có video — gửi yêu cầu cho chủ kênh (hoặc dán link Drive ở nút Sửa)'
+                    : '⚠ Chưa có ảnh — gửi yêu cầu cho chủ kênh tạo ảnh (hoặc dán link ở nút Sửa)'));
           mediaHtml = '<div style="margin:0 16px 6px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1px dashed #fdba74;font-size:12.5px;color:#9a3412;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
             '<span>' + hintLabel + '</span>' +
             '<button type="button" class="btn-soft" style="padding:5px 10px;font-size:12px" data-act="copy_img_req" data-id="' + escapeHtml(p.id) + '">📋 Gửi yêu cầu</button>' +
@@ -2437,7 +2439,13 @@
 
     function matchMediaFromFolder(postObj, folderFiles) {
       if (!folderFiles || !folderFiles.length) return null;
-      const hay = normalizeVi([postObj.id, postObj.title, postObj.message].join(' '));
+      const wantedRaw = String(postObj.media_file || postObj.media_url || '').trim().toLowerCase();
+      if (wantedRaw) {
+        const wantedBase = wantedRaw.split(/[\/]/).pop();
+        const exact = folderFiles.find(f => f.name.toLowerCase() === wantedBase || f.name.toLowerCase().replace(/\.[^.]+$/, '') === wantedBase.replace(/\.[^.]+$/, ''));
+        if (exact) return exact;
+      }
+      const hay = normalizeVi([postObj.id, postObj.title, postObj.media_file, postObj.message].join(' '));
       const tokens = hay.split(' ').filter(w => w.length >= 3);
       const dayMatch = String(postObj.scheduled_time || '').match(/^\d{4}-(\d{2})-(\d{2})/);
       const dd = dayMatch ? dayMatch[2] : '';
@@ -2454,6 +2462,67 @@
         if (score > bestScore) { bestScore = score; best = f; }
       }
       return bestScore >= 6 ? best : null;
+    }
+
+    function makeSeqIso(startDate, idx, slots) {
+      const safeSlots = (slots && slots.length) ? slots : ['12:00'];
+      const dayOffset = Math.floor(idx / safeSlots.length);
+      const slot = safeSlots[idx % safeSlots.length];
+      const baseStr = startDate || (() => {
+        const tm = new Date(Date.now() + 24 * 3600 * 1000);
+        return tm.getFullYear() + '-' + String(tm.getMonth() + 1).padStart(2, '0') + '-' + String(tm.getDate()).padStart(2, '0');
+      })();
+      const base = new Date(baseStr + 'T00:00:00+07:00');
+      const d = new Date(base.getTime() + dayOffset * 24 * 3600 * 1000);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + slot + ':00+07:00';
+    }
+
+    function parseStructuredTextPosts(rawText, pgName, startDate, slots) {
+      const clean = String(rawText || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim();
+      if (!clean) return [];
+      const stamp = Date.now().toString(36);
+      // 1) Tach theo danh so dau dong ("1. ", "2. ", ...) neu co >= 2 muc
+      let blocks = clean.split(/(?=^\s*\d+[\.\)]\s+)/m).map(b => b.trim()).filter(b => b.length >= 15);
+      if (blocks.length < 2) {
+        blocks = clean.split(/\n\s*---\s*\n|\n{2,}/).map(b => b.trim()).filter(b => b.length >= 15);
+      }
+      return blocks.map((b, idx) => {
+        const firstLine = b.split('\n')[0].trim();
+        const mediaMatch = b.match(/\b([a-zA-Z0-9_-]+\.(?:mp4|mov|webm|jpe?g|png|webp))\b/i);
+        const mediaFile = mediaMatch ? mediaMatch[1] : '';
+        const coverMatch = firstLine.match(/bìa\s*[“"]([^"”]+)[”"]/i);
+        const title = coverMatch ? coverMatch[1].trim() : firstLine.replace(/^\d+[\.\)]\s*/, '').slice(0, 75);
+
+        // Neu co nhan "Caption:" / "Hashtag:" / "Bình luận:" -> tach sach dung tung dong, BO ghi chu dung video noi bo!
+        let message = b;
+        let firstComment = '';
+        const capMatch = b.match(/(?:^|\n)\s*(?:\*\*)?caption(?:\*\*)?\s*:\s*([\s\S]*?)(?=\n\s*(?:\*\*)?(?:hashtag|bình luận|comment|first_comment)(?:\*\*)?\s*:|$)/i);
+        const hashMatch = b.match(/(?:^|\n)\s*(?:\*\*)?hashtag(?:s)?(?:\*\*)?\s*:\s*([^\n]+(?:\n(?!\s*(?:\*\*)?(?:bình luận|comment|first_comment))[^\n]+)*)/i);
+        const cmtMatch = b.match(/(?:^|\n)\s*(?:\*\*)?(?:bình luận|comment|first_comment)(?:\*\*)?\s*:\s*([\s\S]*)$/i);
+        if (capMatch) {
+          message = capMatch[1].trim();
+          if (hashMatch && hashMatch[1].trim()) {
+            message += '\n\n' + hashMatch[1].trim();
+          }
+          if (cmtMatch) firstComment = cmtMatch[1].trim();
+        }
+        const dateMatch = b.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/);
+        const timeMatch = b.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+        const schedIso = dateMatch
+          ? parseDateToIso(dateMatch[0], timeMatch ? (String(timeMatch[1]).padStart(2, '0') + ':' + timeMatch[2]) : slots[idx % slots.length])
+          : makeSeqIso(startDate, idx, slots);
+
+        return {
+          id: 'imp-' + stamp + '-' + (idx + 1),
+          title,
+          message: message.trim(),
+          first_comment: firstComment,
+          scheduled_time: schedIso,
+          media_url: '',
+          media_file: mediaFile,
+          page_name: pgName,
+        };
+      });
     }
 
     function fileToDataUrl(file) {
@@ -2617,7 +2686,9 @@
           rawItems = await curatePlanWithGemini(rawText, pg, maxCount, startDate, impSlots, mediaFiles);
         } else {
           if (fileExt === 'md' || fileExt === 'markdown') {
-            rawItems = parseMarkdownPosts(rawText, pg.name, getSlotAt);
+            rawItems = /^\s*\d+[\.\)]\s+.*(?:caption|\.mp4|\.mov|\.jpg|\.png)/im.test(rawText)
+              ? parseStructuredTextPosts(rawText, pg.name, startDate, impSlots)
+              : parseMarkdownPosts(rawText, pg.name, getSlotAt);
           } else if (fileExt === 'json' || rawText.trim().startsWith('[') || rawText.trim().startsWith('{')) {
             const parsed = JSON.parse(rawText);
             const arr = Array.isArray(parsed) ? parsed : (parsed.posts || []);
@@ -2626,21 +2697,15 @@
               title: x.title || '',
               message: x.message || x.caption || x.content || '',
               first_comment: x.first_comment || '',
-              scheduled_time: parseDateToIso(x.scheduled_time || x.scheduled_at || x.date || '', getSlotAt(idx)),
+              scheduled_time: x.scheduled_time || x.scheduled_at || x.date
+                ? parseDateToIso(x.scheduled_time || x.scheduled_at || x.date || '', getSlotAt(idx))
+                : makeSeqIso(startDate, idx, impSlots),
               media_url: x.video_url || x.image_url || x.image_path || x.media_url || x.media_file || '',
+              media_file: x.media_file || x.video_file || x.image_file || '',
               page_name: x.page_name || pg.name,
             }));
           } else if (fileExt === 'txt') {
-            const blocks = rawText.split(/\n\s*---\s*\n|\n{2,}/).map(b => b.trim()).filter(Boolean);
-            rawItems = blocks.map((b, idx) => ({
-              id: 'imp-' + Date.now().toString(36) + '-' + (idx + 1),
-              title: b.split(/\r?\n/)[0].slice(0, 70),
-              message: b,
-              first_comment: '',
-              scheduled_time: parseDateToIso('', getSlotAt(idx)),
-              media_url: '',
-              page_name: pg.name,
-            }));
+            rawItems = parseStructuredTextPosts(rawText, pg.name, startDate, impSlots);
           } else {
             const rows = parseCsvRows(rawText);
             if (rows.length < 2) throw new Error('File CSV chưa có dòng dữ liệu nào.');
@@ -2734,8 +2799,10 @@
             const isVid = /^video\//.test(hit.type) || /\.(mp4|mov|webm)$/i.test(hit.name);
             if (isVid) {
               mediaType = 'video';
-              mediaNote = 'video_needed';
-              missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'video (' + hit.name + ')' });
+              mediaNote = 'video_file:' + hit.name;
+              localFile = hit.name;
+              matchedCount++;
+              missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'link Drive cho video (' + hit.name + ')' });
             } else {
               const dataUrl = await fileToDataUrl(hit);
               const ext = (hit.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
