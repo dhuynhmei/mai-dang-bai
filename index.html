@@ -268,6 +268,8 @@
 
     <div class="platform-bar" id="platformBar"></div>
 
+    <div id="schedBanner" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:14px;font-size:13.5px;font-weight:600;border:1px solid #93c5fd;background:#eff6ff;color:#1e40af;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"></div>
+
     <nav class="tabs">
       <button class="tab active" data-tab="pending">Chờ duyệt</button>
       <button class="tab" data-tab="approved">Đã duyệt</button>
@@ -868,11 +870,48 @@
         return uri;
       } catch (e) { return ''; }
     }
+    let schedBusy = false;
+    function setSchedBanner(kind, htmlMsg) {
+      const b = document.getElementById('schedBanner');
+      if (!b) return;
+      if (!htmlMsg) { b.style.display = 'none'; b.innerHTML = ''; return; }
+      const styles = {
+        busy: ['#eff6ff', '#93c5fd', '#1e40af'],
+        ok: ['#ecfdf5', '#6ee7b7', '#065f46'],
+        warn: ['#fff7ed', '#fdba74', '#9a3412'],
+      }[kind] || ['#eff6ff', '#93c5fd', '#1e40af'];
+      b.style.background = styles[0];
+      b.style.borderColor = styles[1];
+      b.style.color = styles[2];
+      b.style.display = 'flex';
+      b.innerHTML = '<span>' + htmlMsg + '</span>' +
+        (kind !== 'busy' ? '<button type="button" class="btn-soft" style="padding:4px 10px;font-size:12px" onclick="document.getElementById(\'schedBanner\').style.display=\'none\'">Đóng</button>' : '');
+    }
+    function setSchedButtonsBusy(busy, label) {
+      schedBusy = busy;
+      ['btnRunSchedule', 'btnTabSchedule'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.disabled = busy;
+        if (busy) el.textContent = label || '⏳ Đang đẩy lên Facebook...';
+      });
+      if (!busy) {
+        const hdr = document.getElementById('btnRunSchedule');
+        if (hdr) hdr.textContent = '📅 Lên lịch ngay';
+        renderTabs();
+      }
+    }
     async function ghTriggerSchedule() {
-      if (!ghToken) return;
+      if (!ghToken) { toast('⚠ Chưa kết nối GitHub — bấm ⚙ Kết nối nhé!'); return; }
+      if (schedBusy) {
+        toast('⏳ Đang đẩy rồi — chị chờ khoảng 30–50 giây nhé, đừng bấm thêm!');
+        return;
+      }
       const readyCount = posts.filter(p => p.status === 'approved').length;
       if (!readyCount) { toast('Chưa có bài Đã duyệt nào để lên lịch.'); return; }
       updateSyncUI('busy');
+      setSchedButtonsBusy(true, '⏳ Đang đẩy (' + readyCount + ' bài)...');
+      setSchedBanner('busy', '⏳ Đang đẩy <b>' + readyCount + ' bài</b> lên Facebook (thường mất 20–50 giây — chị chờ chút, đừng bấm thêm nhé)...');
       try {
         const res = await fetch('https://api.github.com/repos/' + GH_REPO + '/actions/workflows/' + GH_WORKFLOW + '/dispatches', {
           method: 'POST',
@@ -881,10 +920,32 @@
         });
         updateSyncUI('idle');
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        toast('🚀 Đã gửi lệnh hẹn giờ ' + readyCount + ' bài lên Facebook!', { duration: 4500 });
+        toast('🚀 Đã bắt đầu lên lịch ' + readyCount + ' bài — tự làm mới sau vài chục giây!', { duration: 5000 });
+        // Tu dong tai lai trang thai that tu GitHub cho den khi xong (khong can bam F5)
+        let done = false;
+        for (const waitMs of [22000, 25000, 28000]) {
+          await new Promise(r => setTimeout(r, waitMs));
+          await syncFromGitHub(false);
+          const left = posts.filter(p => p.status === 'approved' && normPlatform(p.platform) === 'facebook').length;
+          if (left === 0) {
+            done = true;
+            activeTab = 'scheduled';
+            render();
+            setSchedBanner('ok', '✅ Đã đẩy xong <b>' + readyCount + ' bài</b> lên Facebook! Đang hiện mục <b>Đã lên lịch</b>.');
+            toast('✅ Đã lên lịch xong ' + readyCount + ' bài lên Facebook!', { duration: 5000 });
+            break;
+          }
+          setSchedBanner('busy', '⏳ Vẫn đang xử lý... (còn <b>' + left + '</b> bài đang lên lịch, tự kiểm tra lại sau ~25 giây)');
+        }
+        if (!done) {
+          setSchedBanner('warn', 'ℹ️ Video/bài nặng vẫn đang được xử lý ngầm trên GitHub — chị chờ thêm chút rồi bấm <b>↻ Làm mới</b> hoặc xem báo cáo trên Telegram nhé.');
+        }
       } catch (err) {
         updateSyncUI('idle');
+        setSchedBanner('warn', '⚠ Chưa gửi được lệnh lên lịch: ' + escapeHtml(err.message || err));
         toast('⚠ Chưa gửi được lệnh lên lịch: ' + (err.message || err), { duration: 5000 });
+      } finally {
+        setSchedButtonsBusy(false);
       }
     }
     function toGhPostObject(p) {
@@ -1262,8 +1323,8 @@
         const totalReady = posts.filter(p => p.status === 'approved').length;
         if (activeTab === 'approved' && totalReady > 0) {
           btnTabSched.style.display = 'inline-block';
-          btnTabSched.textContent = '📅 Lên lịch ngay (' + totalReady + ' bài)';
-        } else {
+          if (!schedBusy) btnTabSched.textContent = '📅 Lên lịch ngay (' + totalReady + ' bài)';
+        } else if (!schedBusy) {
           btnTabSched.style.display = 'none';
         }
       }
