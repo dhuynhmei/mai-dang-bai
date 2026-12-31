@@ -459,8 +459,8 @@
         </div>
         <label for="pBrandVoice">Phong cách &amp; giọng văn của trang</label>
         <textarea id="pBrandVoice" style="min-height:76px" placeholder="Ví dụ: Xưng Thảo, giọng gần gũi chân thành, câu ngắn dễ đọc, không sáo rỗng, cuối bài luôn có 1 câu hỏi kéo bình luận..."></textarea>
-        <label for="pBrandVoiceFile">Hoặc chọn file giọng văn mẫu (.txt / .md) để nạp tự động</label>
-        <input type="file" id="pBrandVoiceFile" accept=".txt,.md,.markdown" />
+        <label for="pBrandVoiceFile">Hoặc chọn file giọng văn mẫu (.txt / .md / .doc / .docx) để nạp tự động</label>
+        <input type="file" id="pBrandVoiceFile" accept=".txt,.md,.markdown,.doc,.docx" />
       </div>
       <div id="pShareBox" style="display:none;margin-top:12px;padding:9px 12px;border-radius:11px;background:#f8f5ef;border:1px solid var(--line);font-size:12.5px;word-break:break-all"></div>
       <div id="pStatus" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
@@ -534,8 +534,8 @@
       </label>
       <label for="impGoogleUrl">Cách 1 — Link Google Sheet (tùy chọn)</label>
       <input type="text" id="impGoogleUrl" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
-      <label for="impPostFile">Cách 2 — Hoặc chọn file danh sách bài trên máy (.csv / .json / .txt / .md)</label>
-      <input type="file" id="impPostFile" accept=".csv,.json,.txt,.md,.markdown" />
+      <label for="impPostFile">Cách 2 — Hoặc chọn file danh sách bài trên máy (.csv / .json / .txt / .md / .doc / .docx)</label>
+      <input type="file" id="impPostFile" accept=".csv,.json,.txt,.md,.markdown,.doc,.docx" />
       <label for="impMediaFolder">Thư mục ảnh / video trên máy để tự ghép (tùy chọn)</label>
       <input type="file" id="impMediaFolder" webkitdirectory multiple accept="image/*,video/*" />
       <div id="impFolderNote" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
@@ -1790,25 +1790,26 @@
       const wantCmt = document.getElementById('iComment').value.indexOf('Có') === 0;
 
       const platStyleHint = iPlatform === 'youtube'
-        ? '- Kênh YouTube (Shorts/Video): dong dau la tieu de cuon hut (< 70 ky tu), sau do la mo ta ngan gon va hashtag co #Shorts.'
+        ? '- Kênh YouTube (Shorts/Video): dòng đầu là tiêu đề cuốn hút (< 70 ký tự), sau đó là mô tả ngắn gọn và hashtag có #Shorts.'
         : (iPlatform === 'tiktok'
-          ? '- Kênh TikTok: cau dau la hook giat tit 3 giay, noi dung ngan gon sinh dong kich thich binh luan/luu video, 3-5 hashtag TikTok.'
+          ? '- Kênh TikTok: câu đầu là hook thu hút trong 3 giây, nội dung ngắn gọn sinh động kích thích bình luận/lưu video, 3-5 hashtag TikTok.'
           : (iPlatform === 'zalo'
-            ? '- Kênh Zalo: giong am ap gan gui, cau ngan de doc tren dien thoai, de chia se cho ban be/khach hang.'
-            : '- Kênh Facebook Fanpage: tu nhien, de ung dung ngay.'));
+            ? '- Kênh Zalo: giọng ấm áp gần gũi, câu ngắn dễ đọc trên điện thoại, dễ chia sẻ cho bạn bè/khách hàng.'
+            : '- Kênh Facebook Fanpage: tự nhiên, ấm áp, dễ ứng dụng ngay.'));
 
       const sys = [
-        'Ban la tro ly viet bai ' + platLabel + ' tieng Viet, giong am ap, tu nhien, thuc dung.',
-        'Tra ve DUY NHAT mot JSON object dung mau:',
+        'Bạn là trợ lý viết bài ' + platLabel + ' tiếng Việt chuyên nghiệp, giọng ấm áp, tự nhiên, thực dụng.',
+        'QUY TẮC BẮT BUỘC: Luôn viết 100% tiếng Việt chuẩn CÓ DẤU ĐẦY ĐỦ, đúng chính tả (tuyệt đối KHÔNG viết tiếng Việt không dấu!).',
+        'Trả về DUY NHẤT một JSON object đúng mẫu:',
         '{"posts":[{"scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"..."}]}',
-        '- Thuong hieu / Trang: "' + pg.name + '".',
+        '- Thương hiệu / Trang: "' + pg.name + '".',
         platStyleHint,
-        '- Tao DUNG ' + cnt + ' bai, bat dau tu ngay ' + start + ' (+07:00).',
-        '- Phan bo lan luot vao cac khung gio trong ngay: ' + slots.join(', ') + ' (' + slots.length + ' bai/ngay; het khung gio trong ngay moi sang ngay tiep theo).',
-        '- Chu de: ' + theme + '.',
-        (pg.brand_voice ? ('- Phong cach & giong van bat buoc cua trang:\n' + pg.brand_voice.slice(0, 2000)) : (pg.name === 'Cộng Đồng KindTech' ? '- Dat tieu de dau bai dang "🐟 TECH TODAY: ỨNG DỤNG ...".' : '- Giong ngan gon, than thien, de ung dung ngay.')),
-        (wantCmt ? '- Tach Prompt mau copy dung ngay vao truong first_comment.' : '- De first_comment="".'),
-        '- Moi bai kem 3-5 hashtag cuoi bai.',
+        '- Tạo ĐÚNG ' + cnt + ' bài, bắt đầu từ ngày ' + start + ' (+07:00).',
+        '- Phân bổ lần lượt vào các khung giờ trong ngày: ' + slots.join(', ') + ' (' + slots.length + ' bài/ngày; hết khung giờ trong ngày mới sang ngày tiếp theo).',
+        '- Chủ đề: ' + theme + '.',
+        (pg.brand_voice ? ('- Phong cách & giọng văn bắt buộc của trang:\n' + pg.brand_voice.slice(0, 2000)) : (pg.name === 'Cộng Đồng KindTech' ? '- Đặt tiêu đề đầu bài dạng "🐟 TECH TODAY: ỨNG DỤNG ...".' : '- Giọng ngắn gọn, thân thiện, dễ ứng dụng ngay.')),
+        (wantCmt ? '- Tách Prompt mẫu copy dùng ngay vào trường first_comment (cũng viết tiếng Việt có dấu đầy đủ).' : '- Để first_comment="".'),
+        '- Mỗi bài kèm 3-5 hashtag cuối bài.',
       ].join('\n');
 
       btn.disabled = true;
@@ -2114,15 +2115,41 @@
       document.getElementById('pBrandSwatches').innerHTML = '';
       toast('Đã gỡ ảnh bảng màu (bấm Lưu thay đổi để cập nhật).');
     };
+    async function loadMammothLib() {
+      if (window.mammoth) return window.mammoth;
+      await new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js';
+        sc.onload = resolve;
+        sc.onerror = () => reject(new Error('Không tải được bộ đọc file .docx (cần kết nối mạng).'));
+        document.head.appendChild(sc);
+      });
+      return window.mammoth;
+    }
+
+    async function readTextOrDocFile(file) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (ext === 'docx') {
+        const mammoth = await loadMammothLib();
+        const buf = await file.arrayBuffer();
+        const res = await mammoth.extractRawText({ arrayBuffer: buf });
+        return String(res.value || '').replace(/^\uFEFF/, '');
+      }
+      if (ext === 'doc') {
+        throw new Error('File .doc đời cũ (nhị phân) chưa đọc trực tiếp trên trình duyệt được. Chị mở bằng Word → Lưu thành .docx (hoặc .txt) rồi chọn lại nhé!');
+      }
+      return (await file.text()).replace(/^\uFEFF/, '');
+    }
+
     document.getElementById('pBrandVoiceFile').onchange = async (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
       try {
-        const txt = (await f.text()).replace(/^\uFEFF/, '').trim().slice(0, 3500);
+        const txt = (await readTextOrDocFile(f)).trim().slice(0, 3500);
         document.getElementById('pBrandVoice').value = txt;
         toast('Đã nạp giọng văn từ file "' + f.name + '" ✓');
       } catch (err) {
-        toast('⚠ Không đọc được file giọng văn.');
+        toast('⚠ ' + (err.message || 'Không đọc được file giọng văn.'), { duration: 5000 });
       }
     };
 
@@ -2339,42 +2366,44 @@
         .slice(0, 15)
         .map(p => '- ' + String(p.message || '').replace(/\s+/g, ' ').slice(0, 70));
       const sys = isExtract ? [
-        'Ban la cong cu TACH DU LIEU CHINH XAC cho quan tri vien noi dung tieng Viet.',
-        'NHIEM VU DUY NHAT: Doc tai lieu (bat ky dinh dang nao: danh so, bang, ghi chu roi, tin nhan copy...) va TACH DUNG ' + (count > 0 ? ('toi da ' + count + ' bai') : 'TAT CA cac bai co trong tai lieu') + '.',
-        'QUY TAC BAT BUOC #1: GIU NGUYEN VAN 100% noi dung caption & hashtag cua tac gia vao "message" (gop caption + 1 dong trong + hashtag). TUYET DOI KHONG viet lai, KHONG them bot y, KHONG sang tac, KHONG doi giong van! Chi sua loi go khoang trang vo tinh ben trong hashtag neu co (vd "#dauda day" -> "#daudaday").',
-        'QUY TAC BAT BUOC #2: LOAI BO hoan toan ghi chu dung video/san xuat noi bo (vd: bia, cat logo giay thu may, do dai giay, nen cuoi, dua dai chu, muc luc, huong dan noi bo).',
-        'QUY TAC BAT BUOC #3: Neu co binh luan dau tien / prompt / ghi chu ghim binh luan thi dua vao "first_comment", khong co thi de "".',
+        'Bạn là công cụ TÁCH DỮ LIỆU CHÍNH XÁC cho quản trị viên nội dung tiếng Việt.',
+        'QUY TẮC BẮT BUỘC: Giữ nguyên tiếng Việt chuẩn CÓ DẤU ĐẦY ĐỦ 100% đúng theo tài liệu gốc (tuyệt đối KHÔNG bỏ dấu tiếng Việt!).',
+        'NHIỆM VỤ DUY NHẤT: Đọc tài liệu (bất kỳ định dạng nào: đánh số, bảng, ghi chú rời, tin nhắn copy...) và TÁCH ĐÚNG ' + (count > 0 ? ('tối đa ' + count + ' bài') : 'TẤT CẢ các bài có trong tài liệu') + '.',
+        'QUY TẮC #1: GIỮ NGUYÊN VĂN 100% nội dung caption & hashtag của tác giả vào "message" (gộp caption + 1 dòng trống + hashtag). TUYỆT ĐỐI KHÔNG viết lại, KHÔNG thêm bớt ý, KHÔNG sáng tác, KHÔNG đổi giọng văn! Chỉ sửa lỗi gõ khoảng trắng vô tình bên trong hashtag nếu có (vd "#dauda day" -> "#daudaday").',
+        'QUY TẮC #2: LOẠI BỎ hoàn toàn ghi chú dựng video/sản xuất nội bộ (vd: bìa, cắt logo giây thứ mấy, độ dài giây, nền cuối, đưa dải chữ, mục lục, hướng dẫn nội bộ).',
+        'QUY TẮC #3: Nếu có bình luận đầu tiên / prompt / ghi chú ghim bình luận thì đưa vào "first_comment", không có thì để "".',
         'Fanpage: "' + pg.name + '".',
-        'Bat dau tu ngay ' + startDate + ' (+07:00), phan bo deu vao cac khung gio: ' + slots.join(', ') + ' (neu trong tai lieu co san ngay/gio cu the cho bai thi giu nguyen).',
+        'Bắt đầu từ ngày ' + startDate + ' (+07:00), phân bổ đều vào các khung giờ: ' + slots.join(', ') + ' (nếu trong tài liệu có sẵn ngày/giờ cụ thể cho bài thì giữ nguyên).',
         fileNames.length
-          ? ('Danh sach file anh/video CO SAN trong thu muc:\n' + fileNames.map(n => '- ' + n).join('\n') + '\nVoi moi bai, neu trong bai co nhac ten file hoac co file THUC SU KHOP noi dung thi ghi dung y het ten file vao "matched_file" va de "media_suggestion": ""; neu KHONG co file phu hop thi de "matched_file": "" va ghi goi y 1 cau ngan tao anh/video vao "media_suggestion".')
-          : 'Khong co thu muc anh/video nao -> neu bai co nhac ten file anh/video cu the (vd ten.mp4) thi ghi ten do vao "media_file"; de "matched_file": "".',
-        'Tra ve DUY NHAT mot JSON object dung mau:',
+          ? ('Danh sách file ảnh/video CÓ SẴN trong thư mục:\n' + fileNames.map(n => '- ' + n).join('\n') + '\nVới mỗi bài, nếu trong bài có nhắc tên file hoặc có file THỰC SỰ KHỚP nội dung thì ghi đúng y hệt tên file vào "matched_file" và để "media_suggestion": ""; nếu KHÔNG có file phù hợp thì để "matched_file": "" và ghi gợi ý 1 câu ngắn tạo ảnh/video (tiếng Việt có dấu) vào "media_suggestion".')
+          : 'Không có thư mục ảnh/video nào -> nếu bài có nhắc tên file ảnh/video cụ thể (vd ten.mp4) thì ghi tên đó vào "media_file"; để "matched_file": "".',
+        'Trả về DUY NHẤT một JSON object đúng mẫu:',
         '{"posts":[{"title":"...","scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"...","matched_file":"","media_file":"","media_suggestion":""}]}',
       ].filter(Boolean).join('\n') : [
-        'Ban la bien tap vien noi dung Facebook chuyen nghiep, tieng Viet tu nhien, am ap, thuc dung.',
-        'Nhiem vu: Doc file ke hoach / ghi chu ben duoi va BAT BUOC TRA VE DUNG ' + count + ' bai dang trong mang "posts" (KHONG DUOC tra it hon ' + count + ' bai!).',
-        'BO QUA muc luc, quy tac, checklist noi bo, tieu de rong va dau "...".',
-        'QUAN TRONG: Neu tai lieu chi co vai bai viet day du, hay LAY THEM cac chu de / dong lich / y tuong ngan / cau chuyen phu trong tai lieu de PHAT TRIEN thanh bai Facebook hoan chinh cho DU ' + count + ' bai, giu dung giong van va nhan vat trong tai lieu.',
-        (existingSnippets.length ? ('TRANH LAP LAI cac bai da co sau:\n' + existingSnippets.join('\n')) : ''),
-        'Viet moi bai thanh CAPTION FACEBOOK HOAN CHINH, sach dep, san sang dang ngay (150-350 chu, KHONG co ky hieu Markdown ###, **, |---|, khong de dau "..." lo do).',
+        'Bạn là biên tập viên nội dung mạng xã hội tiếng Việt chuyên nghiệp, giọng ấm áp, tự nhiên, thực dụng.',
+        'QUY TẮC BẮT BUỘC #0: LUÔN LUÔN viết 100% tiếng Việt chuẩn CÓ DẤU ĐẦY ĐỦ, đúng chính tả (tuyệt đối KHÔNG viết tiếng Việt không dấu!).',
+        'Nhiệm vụ: Đọc file kế hoạch / ghi chú bên dưới và BẮT BUỘC TRẢ VỀ ĐÚNG ' + count + ' bài đăng trong mảng "posts" (KHÔNG ĐƯỢC trả ít hơn ' + count + ' bài!).',
+        'BỎ QUA mục lục, quy tắc, checklist nội bộ, tiêu đề rỗng và dấu "...".',
+        'QUAN TRỌNG: Nếu tài liệu chỉ có vài bài viết đầy đủ, hãy LẤY THÊM các chủ đề / dòng lịch / ý tưởng ngắn / câu chuyện phụ trong tài liệu để PHÁT TRIỂN thành bài hoàn chỉnh cho ĐỦ ' + count + ' bài, giữ đúng giọng văn và nhân vật trong tài liệu.',
+        (existingSnippets.length ? ('TRÁNH LẶP LẠI các bài đã có sau:\n' + existingSnippets.join('\n')) : ''),
+        'Viết mỗi bài thành CAPTION HOÀN CHỈNH, sạch đẹp, sẵn sàng đăng ngay (150-350 chữ, KHÔNG có ký hiệu Markdown ###, **, |---|, không để dấu "..." lở dở).',
         'Fanpage: "' + pg.name + '".',
-        'Bat dau tu ngay ' + startDate + ' (+07:00), phan bo deu vao cac khung gio: ' + slots.join(', ') + '.',
-        (pg.brand_voice ? ('Giong van & phong cach thuong hieu cua trang:\n' + pg.brand_voice.slice(0, 2000)) : ''),
+        'Bắt đầu từ ngày ' + startDate + ' (+07:00), phân bổ đều vào các khung giờ: ' + slots.join(', ') + '.',
+        (pg.brand_voice ? ('Giọng văn & phong cách thương hiệu của trang:\n' + pg.brand_voice.slice(0, 2000)) : ''),
         (pg.default_comment
-          ? 'Trang nay CO dang binh luan dau tien (first_comment) -> hay viet them 1 cau hoi/prompt/goi y ngan gon de tha duoi binh luan.'
-          : 'Trang nay KHONG dung binh luan dau tien -> bat buoc de "first_comment": "".'),
+          ? 'Trang này CÓ đăng bình luận đầu tiên (first_comment) -> hãy viết thêm 1 câu hỏi/prompt/gợi ý ngắn gọn bằng tiếng Việt có dấu để thả dưới bình luận.'
+          : 'Trang này KHÔNG dùng bình luận đầu tiên -> bắt buộc để "first_comment": "".'),
         fileNames.length
-          ? ('Danh sach file anh/video CO SAN trong thu muc:\n' + fileNames.map(n => '- ' + n).join('\n') + '\nVoi moi bai, neu co file THUC SU PHU HOP voi noi dung bai thi ghi dung y het ten file vao "matched_file" va de "media_suggestion": ""; neu KHONG co file nao phu hop thi de "matched_file": "" VA ghi goi y cu the 1-2 cau ngan bang tieng Viet vao "media_suggestion" (vd: "Ảnh vuông 1:1 chụp ..." hoac "Video dọc 15s quay ...") theo phong cach: ' + (pg.brand_style || 'tu nhien, sach dep, phu hop thuong hieu') + '. TUYET DOI khong gan bua file.')
-          : ('Khong co thu muc anh/video nao -> de "matched_file": "" VA luon ghi goi y cu the 1-2 cau ngan bang tieng Viet vao "media_suggestion" (vd: "Ảnh vuông 1:1 chụp ..." hoac "Video dọc 15s quay ...") theo phong cach: ' + (pg.brand_style || 'tu nhien, sach dep, phu hop thuong hieu') + '.'),
-        'Tra ve DUY NHAT mot JSON object dung mau:',
+          ? ('Danh sách file ảnh/video CÓ SẴN trong thư mục:\n' + fileNames.map(n => '- ' + n).join('\n') + '\nVới mỗi bài, nếu có file THỰC SỰ PHÙ HỢP với nội dung bài thì ghi đúng y hệt tên file vào "matched_file" và để "media_suggestion": ""; nếu KHÔNG có file nào phù hợp thì để "matched_file": "" VÀ ghi gợi ý cụ thể 1-2 câu ngắn bằng tiếng Việt có dấu vào "media_suggestion" (vd: "Ảnh vuông 1:1 chụp ..." hoặc "Video dọc 15s quay ...") theo phong cách: ' + (pg.brand_style || 'tự nhiên, sạch đẹp, phù hợp thương hiệu') + '. TUYỆT ĐỐI không gắn bừa file.')
+          : ('Không có thư mục ảnh/video nào -> để "matched_file": "" VÀ luôn ghi gợi ý cụ thể 1-2 câu ngắn bằng tiếng Việt có dấu vào "media_suggestion" (vd: "Ảnh vuông 1:1 chụp ..." hoặc "Video dọc 15s quay ...") theo phong cách: ' + (pg.brand_style || 'tự nhiên, sạch đẹp, phù hợp thương hiệu') + '.'),
+        'Trả về DUY NHẤT một JSON object đúng mẫu:',
         '{"posts":[{"title":"...","scheduled_time":"YYYY-MM-DDTHH:mm:00+07:00","message":"...","first_comment":"...","matched_file":"","media_suggestion":""}]}',
       ].filter(Boolean).join('\n');
 
       const userContent = rawText.slice(0, 32000);
       const userPrompt = isExtract
-        ? ('Hay tach chinh xac (KHONG viet lai) ' + (count > 0 ? ('toi da ' + count + ' bai') : 'TAT CA cac bai') + ' tu tai lieu sau:\n\n' + userContent)
-        : ('Hay chon loc, phat trien va bien tap DU ' + count + ' bai dang hoan chinh (khong duoc it hon ' + count + ' bai) tu tai lieu sau:\n\n' + userContent);
+        ? ('Hãy tách chính xác bằng tiếng Việt có dấu (KHÔNG viết lại) ' + (count > 0 ? ('tối đa ' + count + ' bài') : 'TẤT CẢ các bài') + ' từ tài liệu sau:\n\n' + userContent)
+        : ('Hãy chọn lọc, phát triển và biên tập ĐỦ ' + count + ' bài đăng hoàn chỉnh bằng tiếng Việt CÓ DẤU ĐẦY ĐỦ (không được ít hơn ' + count + ' bài) từ tài liệu sau:\n\n' + userContent);
       const res = await fetch(
         'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(geminiKey),
         {
@@ -2739,8 +2768,9 @@
         let rawText = '';
         let fileExt = 'csv';
         if (postFile) {
-          rawText = await postFile.text();
+          rawText = await readTextOrDocFile(postFile);
           fileExt = (postFile.name.split('.').pop() || 'csv').toLowerCase();
+          if (fileExt === 'docx') fileExt = 'txt';
         } else {
           if (/drive\.google\.com\/drive\/folders\//i.test(gUrl)) {
             throw new Error('Link bạn dán là thư mục Google Drive (không phải file Google Sheet). Trình duyệt không tự quét thư mục Drive riêng tư được — bạn chọn file .csv / thư mục ảnh trên máy hoặc gửi link đó cho chủ kênh xử lý nhé!');
