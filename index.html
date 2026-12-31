@@ -964,7 +964,8 @@
         first_comment: p.first_comment || '',
         image_url: p.media_type === 'image' && isHttp ? cleanMedia : '',
         image_path: p.media_type === 'image' && !isHttp ? cleanMedia : '',
-        video_url: p.media_type === 'video' ? cleanMedia : '',
+        video_url: p.media_type === 'video' ? (isHttp ? cleanMedia : (p.media_backup && /^https?:/.test(p.media_backup) ? p.media_backup : '')) : '',
+        video_path: p.media_type === 'video' ? (p.local_video || (!isHttp && String(cleanMedia).startsWith('generated_videos/') ? cleanMedia : '')) : '',
         status: uiStatusToGh(p.status),
         ...(p.media_note ? { media_note: p.media_note } : {}),
         ...(p.reminder_sent ? { reminder_sent: true } : {}),
@@ -1048,6 +1049,7 @@
             media_poster: def.media_poster || '',
             media_backup: r.video_url || r.image_url || '',
             local_file: r.image_path || '',
+            local_video: r.video_path || '',
             message: r.message || '',
             first_comment: r.first_comment || '',
             scheduled_time: r.scheduled_time || '',
@@ -1374,9 +1376,12 @@
               '</div>' +
               (p.media_backup ? '<div style="padding:6px 16px 0;font-size:12px"><a href="' + escapeHtml(p.media_backup) + '" target="_blank" style="color:var(--primary);text-decoration:none;font-weight:600">Mở bản gốc trên Google Drive ↗</a></div>' : '');
           } else {
+            const hasDirectVid = p.local_video && String(p.local_video).startsWith('generated_videos/');
             mediaHtml = '<div class="media-box"><div class="video-placeholder">' +
               '<div class="video-icon">🎬</div><div><strong>Bài Video</strong></div>' +
-              '<div class="video-note">Bấm mở để xem trực tiếp trên Google Drive</div>' +
+              '<div class="video-note">' + (hasDirectVid
+                ? ('<span style="color:#065f46;font-weight:700">✅ Đã nạp sẵn file gốc (' + escapeHtml(String(p.local_video).split('/').pop()) + ') — tự đăng mượt lên Facebook!</span>')
+                : 'Bấm mở để xem trực tiếp trên Google Drive') + '</div>' +
               '<div class="video-actions">' +
                 (p.media_preview ? '<a href="' + escapeHtml(p.media_preview) + '" target="_blank" class="btn-primary" style="color:#fff;padding:8px 14px;border-radius:10px">▶ Mở xem Video trên Drive ↗</a>' : '') +
               '</div></div></div>';
@@ -2876,6 +2881,7 @@
           let mediaPreview = '';
           let mediaBackup = '';
           let localFile = '';
+          let localVideo = '';
           let mediaNote = '';
 
           if (it.media_url && /^https?:/.test(it.media_url)) {
@@ -2888,11 +2894,27 @@
             const hit = it.matched_file_obj;
             const isVid = /^video\//.test(hit.type) || /\.(mp4|mov|webm)$/i.test(hit.name);
             if (isVid) {
+              const sizeMb = hit.size / (1024 * 1024);
               mediaType = 'video';
-              mediaNote = 'video_file:' + hit.name;
-              localFile = hit.name;
               matchedCount++;
-              missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'link Drive cho video (' + hit.name + ')' });
+              if (ghToken && sizeMb <= 25) {
+                btnC.textContent = '⏳ Đang tự tải video ' + (k + 1) + '/' + selectedIdxs.length + ' (' + sizeMb.toFixed(1) + ' MB)...';
+                const dataUrl = await fileToDataUrl(hit);
+                const safeName = hit.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '_');
+                const ghPath = 'generated_videos/' + it.id + '_' + safeName;
+                const b64 = dataUrl.split(',')[1] || '';
+                const okUp = await ghUploadImageFile(ghPath, b64, 'Auto-upload video ' + safeName + ' for ' + it.id);
+                if (okUp) {
+                  localVideo = ghPath;
+                  mediaNote = '';
+                } else {
+                  mediaNote = 'video_file:' + hit.name;
+                  missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: 'upload lỗi -> dán link Drive (' + hit.name + ')' });
+                }
+              } else {
+                mediaNote = 'video_file:' + hit.name;
+                missingList.push({ id: it.id, title: it.title || it.message.slice(0, 60), kind: (sizeMb > 25 ? ('video > 25MB (' + sizeMb.toFixed(1) + 'MB) -> dán link Drive ') : 'link Drive cho video ') + '(' + hit.name + ')' });
+              }
             } else {
               const dataUrl = await fileToDataUrl(hit);
               const ext = (hit.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
@@ -2924,6 +2946,7 @@
             media_poster: '',
             media_backup: mediaBackup,
             local_file: localFile,
+            local_video: localVideo,
             media_note: mediaNote,
             message: it.message,
             first_comment: it.first_comment || '',
